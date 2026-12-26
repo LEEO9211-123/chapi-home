@@ -291,6 +291,10 @@
       font-size: 14px;
       cursor: pointer;
     }
+    .btn-secondary:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
     .toggle-row {
       display: flex;
       align-items: center;
@@ -353,16 +357,19 @@
 
       <div class="field">
         <label>목소리 (한국어 억양 고정)</label>
-        <select id="voiceName">
-          <option value="Zephyr">Zephyr (밝고 경쾌한 여성 · 추천)</option>
-          <option value="Leda">Leda (젊고 발랄한 여성)</option>
-          <option value="Aoede">Aoede (자연스럽고 시원한 여성)</option>
-          <option value="Kore">Kore (차분하고 또박또박한 여성)</option>
-          <option value="Sulafat">Sulafat (따뜻한 여성)</option>
-          <option value="Puck">Puck (밝고 경쾌한 남성)</option>
-          <option value="Achird">Achird (친근한 남성)</option>
-          <option value="Fola">Fola (기본 목소리)</option>
-        </select>
+        <div class="row">
+          <select id="voiceName" style="flex:1;min-width:0;">
+            <option value="Zephyr">Zephyr (밝고 경쾌한 여성 · 추천)</option>
+            <option value="Leda">Leda (젊고 발랄한 여성)</option>
+            <option value="Aoede">Aoede (자연스럽고 시원한 여성)</option>
+            <option value="Kore">Kore (차분하고 또박또박한 여성)</option>
+            <option value="Sulafat">Sulafat (따뜻한 여성)</option>
+            <option value="Puck">Puck (밝고 경쾌한 남성)</option>
+            <option value="Achird">Achird (친근한 남성)</option>
+            <option value="Fola">Fola (기본 목소리)</option>
+          </select>
+          <button class="btn-secondary" id="previewVoiceBtn" type="button" style="flex-shrink:0;white-space:nowrap;">🔊 미리듣기</button>
+        </div>
       </div>
 
       <div class="field">
@@ -472,6 +479,7 @@
       geminiKey: $("geminiKey"),
       geminiModel: $("geminiModel"),
       voiceName: $("voiceName"),
+      previewVoiceBtn: $("previewVoiceBtn"),
       ghOwner: $("ghOwner"),
       ghRepo: $("ghRepo"),
       ghToken: $("ghToken"),
@@ -495,6 +503,12 @@
     let outputCtx = null;
     let nextPlayTime = 0;
     let activeSources = [];
+    let pendingPcmByte = null; // v1.5: 청크 경계에 걸친 홀수 PCM 바이트 보관
+    let previewWs = null;
+    let previewSafetyTimer = null;
+    let previewCloseTimer = null;
+    let previewGotAudio = false;
+    let isPreviewing = false;
     let sessionLog = []; // { role: 'user'|'chapi', text: string, time: string }
     let currentUserBuf = "";
     let currentChapiBuf = "";
@@ -695,16 +709,33 @@
       }
     }
 
-    // Play 24kHz Int16 PCM chunk
-    function playPcm24k(b64) {
+    // Play 24kHz Int16 PCM chunk (v1.5: 2바이트 정렬 보정 + 리틀엔디언 명시 + 지터 버퍼)
+    function playPcm24k(b64, isPreview) {
       if (!outputCtx) return;
-      const buf = base64ToArrayBuffer(b64);
-      const int16 = new Int16Array(buf);
-      const float32 = new Float32Array(int16.length);
-      for (let i = 0; i < int16.length; i++) {
-        float32[i] = int16[i] / 0x8000;
+      let data = new Uint8Array(base64ToArrayBuffer(b64));
+      if (pendingPcmByte && pendingPcmByte.length) {
+        const merged = new Uint8Array(pendingPcmByte.length + data.length);
+        merged.set(pendingPcmByte, 0);
+        merged.set(data, pendingPcmByte.length);
+        pendingPcmByte = null;
+        data = merged;
       }
-      const audioBuf = outputCtx.createBuffer(1, float32.length, 24000);
+      if (data.length === 0) return;
+      if (data.length % 2 !== 0) {
+        // 홀수 바이트로 끝나면 마지막 1바이트는 다음 청크의 첫 바이트와 짝을 이룬다
+        // (정렬이 1바이트 밀리면 샘플이 뒤섞여 외계어·테이프 뒤로감기 같은 소리가 난다)
+        pendingPcmByte = data.slice(data.length - 1);
+        data = data.subarray(0, data.length - 1);
+      }
+      const sampleCount = data.length >> 1;
+      if (sampleCount === 0) return;
+
+      const float32 = new Float32Array(sampleCount);
+      const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+      for (let i = 0; i < sampleCount; i++) {
+        float32[i] = view.getInt16(i * 2, true) / 0x8000;
+      }
+      const audioBuf = outputCtx.createBuffer(1, sampleCount, 24000);
       audioBuf.getChannelData(0).set(float32);
 
       const src = outputCtx.createBufferSource();
@@ -712,7 +743,7 @@
       src.connect(outputCtx.destination);
 
       const now = outputCtx.currentTime;
-      if (nextPlayTime < now) nextPlayTime = now;
+      if (nextPlayTime < now + 0.02) nextPlayTime = now + 0.06;
       src.start(nextPlayTime);
       nextPlayTime += audioBuf.duration;
 
@@ -720,6 +751,8 @@
       src.onended = () => {
         activeSources = activeSources.filter((s) => s !== src);
       };
+
+      if (isPreview) return;
 
       setOrbState("speaking");
       setStatus(STATUS_SPEAKING);
@@ -737,6 +770,7 @@
         try { s.stop(); } catch {}
       });
       activeSources = [];
+      pendingPcmByte = null;
       if (outputCtx) nextPlayTime = outputCtx.currentTime;
       if (isConnected) {
         setOrbState("listening");
@@ -744,10 +778,225 @@
       }
     }
 
+    // v1.5 목소리 미리듣기 — 짧게 연결해 인사말 한 문장만 읽고 바로 닫는다 (chapi-logs에 저장하지 않음)
+    const PREVIEW_GREETING = "안녕하세요! 이 목소리로 도와드릴게요. 편하게 불러 주세요.";
+    const PREVIEW_SYS_PROMPT =
+      "너는 음성 미리듣기 도우미야. 사용자가 보낸 한 문장을 자연스럽고 또박또박 한국어로 그대로 한 번만 읽어 줘. 다른 말은 덧붙이지 마.";
+
+    function setPreviewBusy(busy) {
+      els.previewVoiceBtn.disabled = busy;
+      els.previewVoiceBtn.textContent = busy ? "미리듣기 중..." : "🔊 미리듣기";
+    }
+
+    function hasActivePreview() {
+      return previewWs !== null || isPreviewing || previewCloseTimer !== null || previewSafetyTimer !== null;
+    }
+
+    function releasePreviewAudioNow() {
+      clearTimeout(previewCloseTimer);
+      previewCloseTimer = null;
+      stopPlayback();
+      if (!isConnected && outputCtx) {
+        try { outputCtx.close(); } catch {}
+        outputCtx = null;
+      }
+    }
+
+    function stopVoicePreview() {
+      if (!hasActivePreview()) return;
+      clearTimeout(previewSafetyTimer);
+      previewSafetyTimer = null;
+      if (previewWs) {
+        const socket = previewWs;
+        previewWs = null;
+        socket.onopen = null;
+        socket.onmessage = null;
+        socket.onerror = null;
+        socket.onclose = null;
+        try { socket.close(1000, "preview_ended"); } catch {}
+      }
+      isPreviewing = false;
+      releasePreviewAudioNow();
+      setPreviewBusy(false);
+    }
+
+    function finishVoicePreview(ok, message) {
+      clearTimeout(previewSafetyTimer);
+      previewSafetyTimer = null;
+      const socket = previewWs;
+      previewWs = null;
+      isPreviewing = false;
+      if (socket) {
+        socket.onopen = null;
+        socket.onmessage = null;
+        socket.onerror = null;
+        socket.onclose = null;
+        try { socket.close(1000, "preview_done"); } catch {}
+      }
+      setPreviewBusy(false);
+      els.testResult.textContent = message;
+      if (ok) {
+        // 남은 소리는 끝까지 들려주고, 미리듣기 전용 오디오 컨텍스트만 뒤에서 정리한다
+        if (!isConnected && outputCtx) {
+          const ctx = outputCtx;
+          const remainMs = Math.max(0, (nextPlayTime - ctx.currentTime) * 1000) + 250;
+          clearTimeout(previewCloseTimer);
+          previewCloseTimer = setTimeout(() => {
+            previewCloseTimer = null;
+            if (outputCtx === ctx && !isConnected) {
+              stopPlayback();
+              try { ctx.close(); } catch {}
+              outputCtx = null;
+            }
+          }, remainMs);
+        }
+      } else {
+        releasePreviewAudioNow();
+      }
+    }
+
+    async function startVoicePreview() {
+      const key = els.geminiKey.value.trim();
+      if (!key) {
+        els.testResult.textContent = "❌ 미리듣기를 하려면 Gemini API 키를 먼저 입력해 주세요.";
+        return;
+      }
+      if (isConnected || isConnecting) {
+        els.testResult.textContent = "❌ 대화 중에는 미리듣기를 할 수 없어요. 대화를 종료한 뒤 다시 눌러 주세요.";
+        return;
+      }
+
+      // 이전 미리듣기/재생이 남아 있으면 깔끔하게 정리
+      stopVoicePreview();
+
+      const model = els.geminiModel.value || "gemini-live-1";
+      const voice = resolveVoiceName(els.voiceName.value);
+      isPreviewing = true;
+      previewGotAudio = false;
+      setPreviewBusy(true);
+      els.testResult.textContent = `🔊 ${voice} 목소리로 미리듣기 준비 중...`;
+      try {
+        if (!outputCtx) {
+          outputCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+        }
+        await outputCtx.resume();
+        nextPlayTime = outputCtx.currentTime;
+      } catch (err) {
+        isPreviewing = false;
+        setPreviewBusy(false);
+        els.testResult.textContent = `❌ 오디오 초기화 실패: ${err.message}`;
+        releasePreviewAudioNow();
+        return;
+      }
+      // 오디오를 기다리는 동안 미리듣기가 중단됐으면 여기서 멈춘다
+      if (!isPreviewing) return;
+
+      let socket;
+      try {
+        const wsUrl =
+          "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" +
+          encodeURIComponent(key);
+        socket = new WebSocket(wsUrl);
+      } catch (err) {
+        isPreviewing = false;
+        setPreviewBusy(false);
+        els.testResult.textContent = `❌ 미리듣기 연결 실패: ${err.message}`;
+        releasePreviewAudioNow();
+        return;
+      }
+      previewWs = socket;
+
+      previewSafetyTimer = setTimeout(() => {
+        if (previewWs !== socket) return;
+        if (previewGotAudio) finishVoicePreview(true, `✅ ${voice} 목소리로 미리듣기 완료!`);
+        else finishVoicePreview(false, "❌ 미리듣기 응답이 없어요. API 키·모델·목소리를 확인해 주세요.");
+      }, 10000);
+
+      socket.onopen = () => {
+        if (previewWs !== socket) return;
+        const setupMsg = {
+          setup: {
+            model: `models/${model}`,
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName: voice },
+                },
+                languageCode: "ko",
+              },
+            },
+            systemInstruction: {
+              parts: [{ text: PREVIEW_SYS_PROMPT }],
+            },
+          },
+        };
+        socket.send(JSON.stringify(setupMsg));
+      };
+
+      socket.onmessage = async (event) => {
+        if (previewWs !== socket) return;
+        let rawText = event.data;
+        if (rawText instanceof Blob) rawText = await rawText.text();
+        let msg;
+        try { msg = JSON.parse(rawText); } catch { return; }
+        if (previewWs !== socket) return;
+
+        if (msg.error) {
+          const detail = msg.error.message || msg.error.status || "알 수 없는 오류";
+          finishVoicePreview(false, `❌ ${voice} 미리듣기 실패: ${detail}`);
+          return;
+        }
+
+        if (msg.setupComplete) {
+          els.testResult.textContent = `🔊 ${voice} 목소리로 미리듣기 중...`;
+          try {
+            socket.send(JSON.stringify({ realtimeInput: { text: PREVIEW_GREETING } }));
+          } catch {}
+          return;
+        }
+
+        const sc = msg.serverContent;
+        if (!sc) return;
+
+        if (sc.modelTurn && Array.isArray(sc.modelTurn.parts)) {
+          for (const part of sc.modelTurn.parts) {
+            if (part.inlineData && part.inlineData.data) {
+              previewGotAudio = true;
+              playPcm24k(part.inlineData.data, true);
+            }
+          }
+        }
+
+        if (sc.turnComplete) {
+          if (previewGotAudio) finishVoicePreview(true, `✅ ${voice} 목소리로 미리듣기 완료!`);
+          else finishVoicePreview(false, `❌ ${voice} 목소리로 소리를 받지 못했어요. 다른 목소리로 다시 시도해 보세요.`);
+        }
+      };
+
+      socket.onerror = () => {
+        if (previewWs !== socket) return;
+        finishVoicePreview(false, "❌ 미리듣기 연결 오류 — API 키·모델·네트워크를 확인해 주세요.");
+      };
+
+      socket.onclose = (ev) => {
+        if (previewWs !== socket) return;
+        if (previewGotAudio && ev.code === 1000) {
+          finishVoicePreview(true, `✅ ${voice} 목소리로 미리듣기 완료!`);
+        } else {
+          const reason = ev.reason ? ` — ${ev.reason}` : "";
+          finishVoicePreview(false, `❌ ${voice} 미리듣기 실패 (코드 ${ev.code}${reason}). 이 목소리가 지원되지 않을 수 있어요.`);
+        }
+      };
+    }
+
     // Start Gemini Live session
     async function startSession() {
       document.body.classList.remove("sleep-mode");
       els.sleepBtn.textContent = "🌙 슬립";
+
+      // 미리듣기 중이면 소켓·오디오를 먼저 정리하고 실제 대화를 시작한다
+      stopVoicePreview();
 
       const cfg = loadConfig();
       if (!cfg.geminiKey) {
@@ -925,6 +1174,7 @@
 
     function cleanupAudio() {
       clearTimeout(speakResetTimer);
+      pendingPcmByte = null;
       stopPlayback();
       if (scriptNode) {
         try { scriptNode.disconnect(); } catch {}
@@ -1056,12 +1306,20 @@
     }
 
     els.settingsBtn.addEventListener("click", openSettings);
-    els.closeSettingsBtn.addEventListener("click", () => els.modalBackdrop.classList.remove("open"));
+    els.previewVoiceBtn.addEventListener("click", startVoicePreview);
+    els.closeSettingsBtn.addEventListener("click", () => {
+      stopVoicePreview();
+      els.modalBackdrop.classList.remove("open");
+    });
     els.modalBackdrop.addEventListener("click", (e) => {
-      if (e.target === els.modalBackdrop) els.modalBackdrop.classList.remove("open");
+      if (e.target === els.modalBackdrop) {
+        stopVoicePreview();
+        els.modalBackdrop.classList.remove("open");
+      }
     });
 
     els.saveSettingsBtn.addEventListener("click", () => {
+      stopVoicePreview();
       saveConfigToStorage({
         geminiKey: els.geminiKey.value.trim(),
         geminiModel: els.geminiModel.value,
