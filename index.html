@@ -209,32 +209,6 @@
     .line-chapi { color: var(--pink); }
     .line-sys { color: var(--muted); font-size: 12px; }
 
-    /* Bottom bar */
-    .bottombar {
-      width: 100%;
-      max-width: 720px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .pill-btn {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 999px;
-      padding: 10px 18px;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    .pill-btn.danger {
-      border-color: rgba(251, 113, 133, 0.5);
-      color: var(--red);
-    }
-    .pill-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
     /* Settings Modal */
     .modal-backdrop {
       position: fixed;
@@ -346,15 +320,9 @@
 
       <button class="orb-btn" id="orbBtn" type="button" aria-label="차피와 대화 시작 또는 종료">ㅊ</button>
 
-      <div class="status muted" id="statusText">ㅊ 버튼을 누르면 바로 대화를 시작해요</div>
+      <div class="status muted" id="statusText">ㅊ 버튼을 누르면 대화를 시작해요</div>
 
       <div class="transcript-box" id="transcriptBox"></div>
-    </div>
-
-    <div class="bottombar">
-      <button class="pill-btn danger" id="endBtn" type="button" style="display:none;">대화 종료 &amp; GitHub 저장</button>
-      <button class="pill-btn" id="saveNowBtn" type="button" style="display:none;">지금까지 대화 저장</button>
-      <button class="pill-btn" id="clearLogBtn" type="button" style="display:none;">화면 지우기</button>
     </div>
   </div>
 
@@ -399,7 +367,7 @@
       </div>
 
       <div class="toggle-row">
-        <span>대화 종료 시 GitHub에 자동 저장</span>
+        <span>ㅊ 버튼으로 대화를 종료하면 GitHub에 자동 저장</span>
         <input id="autoSave" type="checkbox" checked />
       </div>
 
@@ -430,11 +398,37 @@
   </div>
 
   <script>
+    const STATUS_IDLE = "ㅊ 버튼을 누르면 대화를 시작해요";
+    const STATUS_LISTENING = "듣고 있어요 · 다시 ㅊ를 누르면 종료 & 자동 저장";
+    const STATUS_SPEAKING = "차피가 말하고 있어요 · 다시 ㅊ를 누르면 종료 & 자동 저장";
+
     const DEFAULT_PROMPT =
       "너는 집에 상주하는 개인 음성 비서 '차피(Chapi)'야. " +
       "항상 자연스럽고 밝고 친근한 한국어 존댓말로, 핵심만 짧고 또박또박 말해 줘. " +
       "긴 목록을 읽지 말고 1~3문장으로 대화하듯 답해. " +
-      "모르는 사실은 지어내지 말고 모른다고 솔직히 말해.";
+      "모르는 사실은 지어내지 말고 모른다고 솔직히 말해. " +
+      "[Chapi Home 화면과 기능] " +
+      "이 앱은 'Chapi Home'이라는 올인원 화면이야. 위쪽에 시계와 날짜, '🌙 슬립 / ☀️ 깨우기' 버튼, '⚙️ 설정' 버튼이 있고, 가운데에 큰 'ㅊ' 버튼이 있어. " +
+      "가운데 'ㅊ' 버튼을 누르면 대화를 시작하고, 대화 중에 다시 'ㅊ' 버튼을 누르면 대화를 종료하며 설정된 GitHub 비공개 저장소(chapi-logs)의 logs 폴더에 대화 기록이 자동으로 저장돼. " +
+      "별도의 수동 저장 버튼이나 화면 지우기 버튼은 없어. 새 대화를 시작하면 화면 자막만 자동으로 새로 비워지고, GitHub에 이미 저장된 이전 기록은 그대로 유지돼. " +
+      "그래서 사용자가 '대화 저장'이나 '화면 지우기' 같은 버튼을 어디 있냐고 물으면, 그런 버튼은 없고 'ㅊ' 버튼을 다시 눌러 대화를 끝내면 자동으로 저장된다고 정확히 알려 줘. 있는 기능을 없다고 하거나 없는 기능을 있다고 하지 말아. " +
+      "만약 사용자가 Chapi Home의 UI나 기능을 바꾸고 싶다고 하면, 나는 앱을 직접 고칠 수 없다고 솔직히 말하고, 앱에 있는 '진짜 차피'에게 요청하면 된다고 안내해 줘.";
+
+    // v1.1 이하에서 저장된 기본 지시문은 새 기본 지시문으로 자동 교체한다(사용자가 직접 고친 지시문은 그대로 유지).
+    const LEGACY_DEFAULT_PROMPTS = [
+      "너는 집에 상주하는 개인 음성 비서 '차피(Chapi)'야. " +
+        "항상 자연스럽고 밝고 친근한 한국어 존댓말로, 핵심만 짧고 또박또박 말해 줘. " +
+        "긴 목록을 읽지 말고 1~3문장으로 대화하듯 답해. " +
+        "모르는 사실은 지어내지 말고 모른다고 솔직히 말해.",
+    ];
+
+    function resolveSysPrompt(p) {
+      const t = (p || "").trim();
+      if (!t) return DEFAULT_PROMPT;
+      const norm = t.replace(/\s+/g, " ");
+      if (LEGACY_DEFAULT_PROMPTS.some((x) => x.replace(/\s+/g, " ") === norm)) return DEFAULT_PROMPT;
+      return t;
+    }
 
     const STORE_KEY = "chapi_home_config_v1";
 
@@ -451,9 +445,6 @@
       settingsBtn: $("settingsBtn"),
       closeSettingsBtn: $("closeSettingsBtn"),
       modalBackdrop: $("modalBackdrop"),
-      endBtn: $("endBtn"),
-      saveNowBtn: $("saveNowBtn"),
-      clearLogBtn: $("clearLogBtn"),
       geminiKey: $("geminiKey"),
       geminiModel: $("geminiModel"),
       ghOwner: $("ghOwner"),
@@ -496,7 +487,7 @@
           ghRepo: cfg.ghRepo || "chapi-logs",
           ghToken: cfg.ghToken || "",
           autoSave: cfg.autoSave !== false,
-          sysPrompt: cfg.sysPrompt || DEFAULT_PROMPT,
+          sysPrompt: resolveSysPrompt(cfg.sysPrompt),
         };
       } catch {
         return {
@@ -597,10 +588,6 @@
         addLine("chapi", t);
         currentChapiBuf = "";
       }
-      if (sessionLog.length > 0) {
-        els.saveNowBtn.style.display = "inline-block";
-        els.clearLogBtn.style.display = "inline-block";
-      }
     }
 
     // Audio helpers: Float32 -> 16kHz Int16 PCM base64
@@ -681,12 +668,12 @@
       };
 
       setOrbState("speaking");
-      setStatus("차피가 말하고 있어요...");
+      setStatus(STATUS_SPEAKING);
       clearTimeout(speakResetTimer);
       speakResetTimer = setTimeout(() => {
         if (isConnected && activeSources.length === 0) {
           setOrbState("listening");
-          setStatus("듣고 있어요! 말씀하세요");
+          setStatus(STATUS_LISTENING);
         }
       }, Math.max(300, (nextPlayTime - outputCtx.currentTime) * 1000 + 150));
     }
@@ -699,7 +686,7 @@
       if (outputCtx) nextPlayTime = outputCtx.currentTime;
       if (isConnected) {
         setOrbState("listening");
-        setStatus("듣고 있어요! 말씀하세요");
+        setStatus(STATUS_LISTENING);
       }
     }
 
@@ -715,9 +702,16 @@
         return;
       }
 
+      // 새 대화 시작: 화면 자막만 자동으로 비운다 (GitHub에 저장된 이전 기록은 그대로 유지)
+      els.transcriptBox.innerHTML = "";
+      els.transcriptBox.classList.remove("show");
+      sessionLog = [];
+      currentUserBuf = "";
+      currentChapiBuf = "";
+
       isConnecting = true;
       setOrbState("connecting");
-      setStatus("차피 연결 중...");
+      setStatus("차피 연결 중... · 다시 ㅊ를 누르면 종료");
 
       try {
         // Prepare audio contexts on user gesture
@@ -770,8 +764,7 @@
             isConnected = true;
             refreshDot();
             setOrbState("listening");
-            setStatus("듣고 있어요! 편하게 말씀하세요");
-            els.endBtn.style.display = "inline-block";
+            setStatus(STATUS_LISTENING);
             startMicStreaming();
             return;
           }
@@ -823,7 +816,6 @@
           isConnecting = false;
           refreshDot();
           setOrbState("");
-          els.endBtn.style.display = "none";
           if (wasActive && ev.code !== 1000) {
             setStatus(`연결이 닫혔어요 (코드 ${ev.code}). 키/모델을 확인해 주세요.`, "err");
           }
@@ -892,14 +884,13 @@
       isConnecting = false;
       refreshDot();
       setOrbState("");
-      els.endBtn.style.display = "none";
 
       const cfg = loadConfig();
       const shouldSave = typeof autoSaveOverride === "boolean" ? autoSaveOverride : cfg.autoSave;
       if (shouldSave && sessionLog.length > 0 && cfg.ghOwner && cfg.ghToken) {
         await saveLogToGitHub();
       } else {
-        setStatus("대화가 종료됐어요. 다시 말하려면 ㅊ를 눌러 주세요", "muted");
+        setStatus(STATUS_IDLE, "muted");
       }
     }
 
@@ -964,7 +955,7 @@
 
         sessionLog = [];
         addLine("sys", `✅ GitHub(${cfg.ghRepo}/${path})에 저장했어요!`);
-        setStatus("GitHub에 저장 완료! 다시 말하려면 ㅊ를 눌러 주세요", "muted");
+        setStatus("GitHub에 저장 완료 · ㅊ 버튼을 누르면 대화를 시작해요", "muted");
       } catch (err) {
         addLine("sys", `❌ GitHub 저장 오류: ${err.message}`);
         setStatus(`GitHub 저장 실패: ${err.message}`, "err");
@@ -977,19 +968,6 @@
       else startSession();
     });
 
-    els.endBtn.addEventListener("click", () => stopSession());
-    els.saveNowBtn.addEventListener("click", () => {
-      flushBuffers();
-      saveLogToGitHub();
-    });
-    els.clearLogBtn.addEventListener("click", () => {
-      els.transcriptBox.innerHTML = "";
-      els.transcriptBox.classList.remove("show");
-      sessionLog = [];
-      els.saveNowBtn.style.display = "none";
-      els.clearLogBtn.style.display = "none";
-    });
-
     // Settings Modal
     function openSettings() {
       const cfg = loadConfig();
@@ -999,7 +977,7 @@
       els.ghRepo.value = cfg.ghRepo;
       els.ghToken.value = cfg.ghToken;
       els.autoSave.checked = cfg.autoSave;
-      els.sysPrompt.value = cfg.sysPrompt;
+      els.sysPrompt.value = resolveSysPrompt(cfg.sysPrompt);
       els.testResult.textContent = "";
       els.modalBackdrop.classList.add("open");
     }
@@ -1018,10 +996,10 @@
         ghRepo: els.ghRepo.value.trim() || "chapi-logs",
         ghToken: els.ghToken.value.trim(),
         autoSave: els.autoSave.checked,
-        sysPrompt: els.sysPrompt.value.trim() || DEFAULT_PROMPT,
+        sysPrompt: resolveSysPrompt(els.sysPrompt.value),
       });
       els.modalBackdrop.classList.remove("open");
-      setStatus("설정을 저장했어요! ㅊ 버튼을 눌러 대화를 시작하세요", "muted");
+      setStatus("설정을 저장했어요! ㅊ 버튼을 누르면 대화를 시작해요", "muted");
     });
 
     els.testGhBtn.addEventListener("click", async () => {
@@ -1059,7 +1037,7 @@
         ghRepo: els.ghRepo.value.trim() || "chapi-logs",
         ghToken: els.ghToken.value.trim(),
         autoSave: els.autoSave.checked,
-        sysPrompt: els.sysPrompt.value.trim() || DEFAULT_PROMPT,
+        sysPrompt: resolveSysPrompt(els.sysPrompt.value),
       };
       const code = "chapi-cfg:" + utf8ToBase64(JSON.stringify(cfg));
       try {
@@ -1088,7 +1066,7 @@
           ghRepo: cfg.ghRepo || "chapi-logs",
           ghToken: cfg.ghToken || "",
           autoSave: cfg.autoSave !== false,
-          sysPrompt: cfg.sysPrompt || DEFAULT_PROMPT,
+          sysPrompt: resolveSysPrompt(cfg.sysPrompt),
         };
         saveConfigToStorage(normalized);
         els.geminiKey.value = normalized.geminiKey;
