@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0b10" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Chapi Home</title>
+  <style>
+    :root {
+      --bg: #0b0b10;
+      --surface: #14141d;
+      --surface-2: #1c1c29;
+      --border: #2a2a3d;
+      --text: #f5f5f7;
+      --muted: #8e8ea3;
+      --pink: #ffb6c9;
+      --pink-glow: rgba(255, 182, 201, 0.35);
+      --pink-strong: #ff8fb0;
+      --green: #6ee7b7;
+      --red: #fb7185;
+      --blue: #7dd3fc;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .app {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      height: 100%;
+      padding: 20px 24px 28px;
+      transition: opacity 0.4s ease;
+    }
+
+    body.sleep-mode .app {
+      opacity: 0.22;
+    }
+
+    /* Top bar */
+    .topbar {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 2;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      color: var(--muted);
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+    .brand-dot.ready { background: var(--green); box-shadow: 0 0 10px rgba(110, 231, 183, 0.7); }
+    .brand-dot.live { background: var(--pink-strong); box-shadow: 0 0 12px var(--pink-glow); }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .icon-btn:active { transform: scale(0.96); }
+
+    /* Center Clock + Chapi Orb */
+    .center {
+      flex: 1;
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      min-height: 0;
+    }
+
+    .clock-wrap {
+      text-align: center;
+    }
+    .clock {
+      font-size: clamp(54px, 11vw, 96px);
+      font-weight: 200;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .date {
+      margin-top: 8px;
+      font-size: 15px;
+      color: var(--muted);
+      letter-spacing: 0.01em;
+    }
+
+    .orb-btn {
+      position: relative;
+      width: clamp(132px, 24vw, 180px);
+      height: clamp(132px, 24vw, 180px);
+      border-radius: 50%;
+      border: 2px solid rgba(255, 182, 201, 0.45);
+      background: radial-gradient(circle at 35% 30%, #ffd5e0 0%, var(--pink) 52%, #e88ca7 100%);
+      color: #24151b;
+      font-size: clamp(56px, 10vw, 76px);
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 0 40px rgba(255, 182, 201, 0.18), inset 0 -10px 24px rgba(155, 58, 92, 0.2);
+      transition: transform 0.2s ease, box-shadow 0.25s ease, filter 0.25s ease;
+    }
+    .orb-btn:active { transform: scale(0.95); }
+
+    .orb-btn.connecting {
+      animation: pulse-connect 1.2s ease-in-out infinite;
+    }
+    .orb-btn.listening {
+      box-shadow: 0 0 60px rgba(255, 182, 201, 0.55), 0 0 100px rgba(255, 182, 201, 0.25);
+      animation: pulse-listen 1.8s ease-in-out infinite;
+    }
+    .orb-btn.speaking {
+      box-shadow: 0 0 70px rgba(125, 211, 252, 0.55), 0 0 120px rgba(255, 182, 201, 0.35);
+      border-color: rgba(125, 211, 252, 0.8);
+      animation: pulse-speak 0.7s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulse-connect {
+      0%, 100% { opacity: 0.7; transform: scale(0.97); }
+      50% { opacity: 1; transform: scale(1.03); }
+    }
+    @keyframes pulse-listen {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    @keyframes pulse-speak {
+      from { transform: scale(1.02); }
+      to { transform: scale(1.09); }
+    }
+
+    .status {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text);
+      min-height: 24px;
+      text-align: center;
+    }
+    .status.muted { color: var(--muted); }
+    .status.err { color: var(--red); }
+
+    /* Transcript box */
+    .transcript-box {
+      width: 100%;
+      max-width: 680px;
+      max-height: 150px;
+      overflow-y: auto;
+      background: rgba(20, 20, 29, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 16px;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .transcript-box.show { display: flex; }
+    .line-user { color: var(--blue); }
+    .line-chapi { color: var(--pink); }
+    .line-sys { color: var(--muted); font-size: 12px; }
+
+    /* Bottom bar */
+    .bottombar {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .pill-btn.danger {
+      border-color: rgba(251, 113, 133, 0.5);
+      color: var(--red);
+    }
+    .pill-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Settings Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 20;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal h2 {
+      margin: 0;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .field textarea { min-height: 76px; resize: vertical; }
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn-primary {
+      background: var(--pink);
+      color: #24151b;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="appRoot">
+    <div class="topbar">
+      <div class="brand">
+        <span class="brand-dot" id="statusDot"></span>
+        <span>Chapi Home</span>
+      </div>
+      <div class="actions">
+        <button class="icon-btn" id="sleepBtn" type="button">🌙 슬립</button>
+        <button class="icon-btn" id="settingsBtn" type="button">⚙️ 설정</button>
+      </div>
+    </div>
+
+    <div class="center">
+      <div class="clock-wrap">
+        <div class="clock" id="clock">00:00</div>
+        <div class="date" id="date">2026년 12월 26일 토요일</div>
+      </div>
+
+      <button class="orb-btn" id="orbBtn" type="button" aria-label="차피와 대화 시작 또는 종료">ㅊ</button>
+
+      <div class="status muted" id="statusText">ㅊ 버튼을 누르면 바로 대화를 시작해요</div>
+
+      <div class="transcript-box" id="transcriptBox"></div>
+    </div>
+
+    <div class="bottombar">
+      <button class="pill-btn danger" id="endBtn" type="button" style="display:none;">대화 종료 &amp; GitHub 저장</button>
+      <button class="pill-btn" id="saveNowBtn" type="button" style="display:none;">지금까지 대화 저장</button>
+      <button class="pill-btn" id="clearLogBtn" type="button" style="display:none;">화면 지우기</button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h2>
+        <span>⚙️ Chapi Home 설정</span>
+        <button class="icon-btn" id="closeSettingsBtn" type="button">닫기</button>
+      </h2>
+
+      <div class="hint">
+        입력하신 키와 토큰은 <b>이 기기의 브라우저 안에만</b> 저장되며, 코드 파일이나 다른 서버로 절대 전송되지 않아요.
+      </div>
+
+      <div class="field">
+        <label>Gemini API 키 (Google AI Studio)</label>
+        <input id="geminiKey" type="password" placeholder="AIza..." autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label>음성 모델</label>
+        <select id="geminiModel">
+          <option value="gemini-live-1">gemini-live-1 (추천 · 기본)</option>
+          <option value="gemini-4-live">gemini-4-live (무료 티어 대안)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>GitHub 아이디 (예: myid)</label>
+        <input id="ghOwner" type="text" placeholder="GitHub 사용자 이름" autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label>GitHub 로그 저장소 이름 (비공개)</label>
+        <input id="ghRepo" type="text" value="chapi-logs" placeholder="chapi-logs" autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label>GitHub Fine-grained Token (Contents: Read &amp; write)</label>
+        <input id="ghToken" type="password" placeholder="github_pat_..." autocomplete="off" />
+      </div>
+
+      <div class="toggle-row">
+        <span>대화 종료 시 GitHub에 자동 저장</span>
+        <input id="autoSave" type="checkbox" checked />
+      </div>
+
+      <div class="field">
+        <label>차피 성격 / 지시문</label>
+        <textarea id="sysPrompt"></textarea>
+      </div>
+
+      <div class="hint" id="testResult"></div>
+
+      <div class="row">
+        <button class="btn-secondary" id="testGhBtn" type="button" style="flex:1;">GitHub 연결 테스트</button>
+        <button class="btn-primary" id="saveSettingsBtn" type="button" style="flex:1;">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_PROMPT =
+      "너는 집에 상주하는 개인 음성 비서 '차피(Chapi)'야. " +
+      "항상 자연스럽고 밝고 친근한 한국어 존댓말로, 핵심만 짧고 또박또박 말해 줘. " +
+      "긴 목록을 읽지 말고 1~3문장으로 대화하듯 답해. " +
+      "모르는 사실은 지어내지 말고 모른다고 솔직히 말해.";
+
+    const STORE_KEY = "chapi_home_config_v1";
+
+    const $ = (id) => document.getElementById(id);
+
+    const els = {
+      statusDot: $("statusDot"),
+      clock: $("clock"),
+      date: $("date"),
+      orbBtn: $("orbBtn"),
+      statusText: $("statusText"),
+      transcriptBox: $("transcriptBox"),
+      sleepBtn: $("sleepBtn"),
+      settingsBtn: $("settingsBtn"),
+      closeSettingsBtn: $("closeSettingsBtn"),
+      modalBackdrop: $("modalBackdrop"),
+      endBtn: $("endBtn"),
+      saveNowBtn: $("saveNowBtn"),
+      clearLogBtn: $("clearLogBtn"),
+      geminiKey: $("geminiKey"),
+      geminiModel: $("geminiModel"),
+      ghOwner: $("ghOwner"),
+      ghRepo: $("ghRepo"),
+      ghToken: $("ghToken"),
+      autoSave: $("autoSave"),
+      sysPrompt: $("sysPrompt"),
+      testGhBtn: $("testGhBtn"),
+      saveSettingsBtn: $("saveSettingsBtn"),
+      testResult: $("testResult"),
+    };
+
+    // State
+    let ws = null;
+    let isConnected = false;
+    let isConnecting = false;
+    let micStream = null;
+    let inputCtx = null;
+    let scriptNode = null;
+    let outputCtx = null;
+    let nextPlayTime = 0;
+    let activeSources = [];
+    let sessionLog = []; // { role: 'user'|'chapi', text: string, time: string }
+    let currentUserBuf = "";
+    let currentChapiBuf = "";
+    let wakeLock = null;
+    let speakResetTimer = null;
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        const cfg = raw ? JSON.parse(raw) : {};
+        return {
+          geminiKey: cfg.geminiKey || "",
+          geminiModel: cfg.geminiModel || "gemini-live-1",
+          ghOwner: cfg.ghOwner || "",
+          ghRepo: cfg.ghRepo || "chapi-logs",
+          ghToken: cfg.ghToken || "",
+          autoSave: cfg.autoSave !== false,
+          sysPrompt: cfg.sysPrompt || DEFAULT_PROMPT,
+        };
+      } catch {
+        return {
+          geminiKey: "",
+          geminiModel: "gemini-live-1",
+          ghOwner: "",
+          ghRepo: "chapi-logs",
+          ghToken: "",
+          autoSave: true,
+          sysPrompt: DEFAULT_PROMPT,
+        };
+      }
+    }
+
+    function saveConfigToStorage(cfg) {
+      localStorage.setItem(STORE_KEY, JSON.stringify(cfg));
+      refreshDot();
+    }
+
+    function refreshDot() {
+      const cfg = loadConfig();
+      els.statusDot.classList.remove("ready", "live");
+      if (isConnected) els.statusDot.classList.add("live");
+      else if (cfg.geminiKey) els.statusDot.classList.add("ready");
+    }
+
+    // Clock
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      els.clock.textContent = `${hh}:${mm}`;
+      const days = ["일", "월", "화", "수", "목", "금", "토"];
+      els.date.textContent = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ${days[now.getDay()]}요일`;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // Wake lock to keep tablet screen awake when not manually sleeping
+    async function requestWakeLock() {
+      try {
+        if ("wakeLock" in navigator) {
+          wakeLock = await navigator.wakeLock.request("screen");
+        }
+      } catch {}
+    }
+    requestWakeLock();
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") requestWakeLock();
+    });
+
+    // Sleep toggle
+    els.sleepBtn.addEventListener("click", () => {
+      const on = document.body.classList.toggle("sleep-mode");
+      els.sleepBtn.textContent = on ? "☀️ 깨우기" : "🌙 슬립";
+    });
+
+    // Wake from sleep when tapping orb
+    function setStatus(text, cls = "") {
+      els.statusText.textContent = text;
+      els.statusText.className = "status " + cls;
+    }
+
+    function setOrbState(state) {
+      els.orbBtn.classList.remove("connecting", "listening", "speaking");
+      if (state) els.orbBtn.classList.add(state);
+    }
+
+    function addLine(role, text) {
+      if (!text || !text.trim()) return;
+      els.transcriptBox.classList.add("show");
+      const div = document.createElement("div");
+      if (role === "user") {
+        div.className = "line-user";
+        div.textContent = `나: ${text}`;
+      } else if (role === "chapi") {
+        div.className = "line-chapi";
+        div.textContent = `차피: ${text}`;
+      } else {
+        div.className = "line-sys";
+        div.textContent = text;
+      }
+      els.transcriptBox.appendChild(div);
+      els.transcriptBox.scrollTop = els.transcriptBox.scrollHeight;
+    }
+
+    function flushBuffers() {
+      const nowStr = new Date().toLocaleTimeString("ko-KR", { hour12: false });
+      if (currentUserBuf.trim()) {
+        const t = currentUserBuf.trim();
+        sessionLog.push({ role: "user", text: t, time: nowStr });
+        addLine("user", t);
+        currentUserBuf = "";
+      }
+      if (currentChapiBuf.trim()) {
+        const t = currentChapiBuf.trim();
+        sessionLog.push({ role: "chapi", text: t, time: nowStr });
+        addLine("chapi", t);
+        currentChapiBuf = "";
+      }
+      if (sessionLog.length > 0) {
+        els.saveNowBtn.style.display = "inline-block";
+        els.clearLogBtn.style.display = "inline-block";
+      }
+    }
+
+    // Audio helpers: Float32 -> 16kHz Int16 PCM base64
+    function downsampleTo16kInt16(float32, inputSampleRate) {
+      if (inputSampleRate === 16000) {
+        const out = new Int16Array(float32.length);
+        for (let i = 0; i < float32.length; i++) {
+          const s = Math.max(-1, Math.min(1, float32[i]));
+          out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+        }
+        return out;
+      }
+      const ratio = inputSampleRate / 16000;
+      const newLen = Math.round(float32.length / ratio);
+      const out = new Int16Array(newLen);
+      for (let i = 0; i < newLen; i++) {
+        const idx = Math.min(float32.length - 1, Math.floor(i * ratio));
+        const s = Math.max(-1, Math.min(1, float32[idx]));
+        out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+      }
+      return out;
+    }
+
+    function arrayBufferToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let binary = "";
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return btoa(binary);
+    }
+
+    function base64ToArrayBuffer(b64) {
+      const binary = atob(b64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return bytes.buffer;
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      return arrayBufferToBase64(bytes.buffer);
+    }
+
+    function base64ToUtf8(b64) {
+      const clean = b64.replace(/\s+/g, "");
+      const buf = base64ToArrayBuffer(clean);
+      return new TextDecoder().decode(buf);
+    }
+
+    // Play 24kHz Int16 PCM chunk
+    function playPcm24k(b64) {
+      if (!outputCtx) return;
+      const buf = base64ToArrayBuffer(b64);
+      const int16 = new Int16Array(buf);
+      const float32 = new Float32Array(int16.length);
+      for (let i = 0; i < int16.length; i++) {
+        float32[i] = int16[i] / 0x8000;
+      }
+      const audioBuf = outputCtx.createBuffer(1, float32.length, 24000);
+      audioBuf.getChannelData(0).set(float32);
+
+      const src = outputCtx.createBufferSource();
+      src.buffer = audioBuf;
+      src.connect(outputCtx.destination);
+
+      const now = outputCtx.currentTime;
+      if (nextPlayTime < now) nextPlayTime = now;
+      src.start(nextPlayTime);
+      nextPlayTime += audioBuf.duration;
+
+      activeSources.push(src);
+      src.onended = () => {
+        activeSources = activeSources.filter((s) => s !== src);
+      };
+
+      setOrbState("speaking");
+      setStatus("차피가 말하고 있어요...");
+      clearTimeout(speakResetTimer);
+      speakResetTimer = setTimeout(() => {
+        if (isConnected && activeSources.length === 0) {
+          setOrbState("listening");
+          setStatus("듣고 있어요! 말씀하세요");
+        }
+      }, Math.max(300, (nextPlayTime - outputCtx.currentTime) * 1000 + 150));
+    }
+
+    function stopPlayback() {
+      activeSources.forEach((s) => {
+        try { s.stop(); } catch {}
+      });
+      activeSources = [];
+      if (outputCtx) nextPlayTime = outputCtx.currentTime;
+      if (isConnected) {
+        setOrbState("listening");
+        setStatus("듣고 있어요! 말씀하세요");
+      }
+    }
+
+    // Start Gemini Live session
+    async function startSession() {
+      document.body.classList.remove("sleep-mode");
+      els.sleepBtn.textContent = "🌙 슬립";
+
+      const cfg = loadConfig();
+      if (!cfg.geminiKey) {
+        setStatus("먼저 오른쪽 위 ⚙️ 설정에서 Gemini API 키를 입력해 주세요!", "err");
+        openSettings();
+        return;
+      }
+
+      isConnecting = true;
+      setOrbState("connecting");
+      setStatus("차피 연결 중...");
+
+      try {
+        // Prepare audio contexts on user gesture
+        outputCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+        await outputCtx.resume();
+        nextPlayTime = outputCtx.currentTime;
+
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
+
+        inputCtx = new (window.AudioContext || window.webkitAudioContext)();
+        await inputCtx.resume();
+
+        const wsUrl =
+          "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" +
+          encodeURIComponent(cfg.geminiKey.trim());
+
+        ws = new WebSocket(wsUrl);
+
+        ws.onopen = () => {
+          const setupMsg = {
+            setup: {
+              model: `models/${cfg.geminiModel}`,
+              generationConfig: {
+                responseModalities: ["AUDIO"],
+              },
+              inputAudioTranscription: {},
+              outputAudioTranscription: {},
+              systemInstruction: {
+                parts: [{ text: cfg.sysPrompt }],
+              },
+            },
+          };
+          ws.send(JSON.stringify(setupMsg));
+        };
+
+        ws.onmessage = async (event) => {
+          let rawText = event.data;
+          if (rawText instanceof Blob) rawText = await rawText.text();
+          let msg;
+          try { msg = JSON.parse(rawText); } catch { return; }
+
+          if (msg.setupComplete) {
+            isConnecting = false;
+            isConnected = true;
+            refreshDot();
+            setOrbState("listening");
+            setStatus("듣고 있어요! 편하게 말씀하세요");
+            els.endBtn.style.display = "inline-block";
+            startMicStreaming();
+            return;
+          }
+
+          if (msg.goAway) {
+            addLine("sys", "연결 시간이 다 되어 곧 종료됩니다.");
+            stopSession(true);
+            return;
+          }
+
+          const sc = msg.serverContent;
+          if (!sc) return;
+
+          if (sc.interrupted) {
+            stopPlayback();
+            flushBuffers();
+          }
+
+          if (sc.inputTranscription && sc.inputTranscription.text) {
+            currentUserBuf += sc.inputTranscription.text;
+          }
+
+          if (sc.outputTranscription && sc.outputTranscription.text) {
+            currentChapiBuf += sc.outputTranscription.text;
+          }
+
+          if (sc.modelTurn && Array.isArray(sc.modelTurn.parts)) {
+            for (const part of sc.modelTurn.parts) {
+              if (part.inlineData && part.inlineData.data) {
+                playPcm24k(part.inlineData.data);
+              }
+            }
+          }
+
+          if (sc.turnComplete) {
+            flushBuffers();
+          }
+        };
+
+        ws.onerror = () => {
+          addLine("sys", "연결 오류가 발생했어요. API 키와 모델 설정을 확인해 주세요.");
+          setStatus("연결 오류 — 설정을 확인해 주세요", "err");
+        };
+
+        ws.onclose = (ev) => {
+          const wasActive = isConnected || isConnecting;
+          cleanupAudio();
+          isConnected = false;
+          isConnecting = false;
+          refreshDot();
+          setOrbState("");
+          els.endBtn.style.display = "none";
+          if (wasActive && ev.code !== 1000) {
+            setStatus(`연결이 닫혔어요 (코드 ${ev.code}). 키/모델을 확인해 주세요.`, "err");
+          }
+        };
+      } catch (err) {
+        cleanupAudio();
+        isConnecting = false;
+        isConnected = false;
+        setOrbState("");
+        setStatus(`마이크/연결 실패: ${err.message}`, "err");
+      }
+    }
+
+    function startMicStreaming() {
+      if (!micStream || !inputCtx || !ws) return;
+      const source = inputCtx.createMediaStreamSource(micStream);
+      scriptNode = inputCtx.createScriptProcessor(4096, 1, 1);
+      scriptNode.onaudioprocess = (e) => {
+        if (!ws || ws.readyState !== WebSocket.OPEN || !isConnected) return;
+        const inputData = e.inputBuffer.getChannelData(0);
+        const pcm16 = downsampleTo16kInt16(inputData, inputCtx.sampleRate);
+        const b64 = arrayBufferToBase64(pcm16.buffer);
+        ws.send(JSON.stringify({
+          realtimeInput: {
+            audio: {
+              data: b64,
+              mimeType: "audio/pcm;rate=16000",
+            },
+          },
+        }));
+      };
+      source.connect(scriptNode);
+      scriptNode.connect(inputCtx.destination);
+    }
+
+    function cleanupAudio() {
+      clearTimeout(speakResetTimer);
+      stopPlayback();
+      if (scriptNode) {
+        try { scriptNode.disconnect(); } catch {}
+        scriptNode = null;
+      }
+      if (micStream) {
+        micStream.getTracks().forEach((t) => t.stop());
+        micStream = null;
+      }
+      if (inputCtx) {
+        try { inputCtx.close(); } catch {}
+        inputCtx = null;
+      }
+      if (outputCtx) {
+        try { outputCtx.close(); } catch {}
+        outputCtx = null;
+      }
+    }
+
+    async function stopSession(autoSaveOverride) {
+      flushBuffers();
+      if (ws) {
+        const socket = ws;
+        ws = null;
+        try { socket.close(1000, "user_ended"); } catch {}
+      }
+      cleanupAudio();
+      isConnected = false;
+      isConnecting = false;
+      refreshDot();
+      setOrbState("");
+      els.endBtn.style.display = "none";
+
+      const cfg = loadConfig();
+      const shouldSave = typeof autoSaveOverride === "boolean" ? autoSaveOverride : cfg.autoSave;
+      if (shouldSave && sessionLog.length > 0 && cfg.ghOwner && cfg.ghToken) {
+        await saveLogToGitHub();
+      } else {
+        setStatus("대화가 종료됐어요. 다시 말하려면 ㅊ를 눌러 주세요", "muted");
+      }
+    }
+
+    // Save session log to GitHub chapi-logs/logs/YYYY-MM-DD.md
+    async function saveLogToGitHub() {
+      const cfg = loadConfig();
+      if (!cfg.ghOwner || !cfg.ghRepo || !cfg.ghToken) {
+        setStatus("GitHub 설정이 비어 있어 저장을 건너뛰었어요.", "err");
+        return;
+      }
+      if (sessionLog.length === 0) {
+        setStatus("저장할 대화가 아직 없어요.", "muted");
+        return;
+      }
+
+      setStatus("GitHub chapi-logs에 저장 중...");
+
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      const dateKey = `${yyyy}-${mm}-${dd}`;
+      const path = `logs/${dateKey}.md`;
+      const apiBase = `https://api.github.com/repos/${encodeURIComponent(cfg.ghOwner.trim())}/${encodeURIComponent(cfg.ghRepo.trim())}/contents/${path}`;
+      const headers = {
+        Authorization: `Bearer ${cfg.ghToken.trim()}`,
+        Accept: "application/vnd.github+json",
+      };
+
+      const timeHeader = now.toLocaleTimeString("ko-KR", { hour12: false });
+      const block =
+        `\n\n## ${timeHeader}\n` +
+        sessionLog.map((item) => `- **${item.role === "user" ? "나" : "차피"}** (${item.time}): ${item.text}`).join("\n");
+
+      try {
+        let sha = undefined;
+        let existingText = `# Chapi Home 대화 로그 (${dateKey})`;
+
+        const getRes = await fetch(apiBase, { headers });
+        if (getRes.ok) {
+          const data = await getRes.json();
+          sha = data.sha;
+          existingText = base64ToUtf8(data.content);
+        } else if (getRes.status !== 404) {
+          throw new Error(`조회 실패 (${getRes.status})`);
+        }
+
+        const newContent = existingText + block;
+        const putRes = await fetch(apiBase, {
+          method: "PUT",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: `Chapi Home log ${dateKey} ${timeHeader}`,
+            content: utf8ToBase64(newContent),
+            ...(sha ? { sha } : {}),
+          }),
+        });
+
+        if (!putRes.ok) {
+          throw new Error(`저장 실패 (${putRes.status})`);
+        }
+
+        sessionLog = [];
+        addLine("sys", `✅ GitHub(${cfg.ghRepo}/${path})에 저장했어요!`);
+        setStatus("GitHub에 저장 완료! 다시 말하려면 ㅊ를 눌러 주세요", "muted");
+      } catch (err) {
+        addLine("sys", `❌ GitHub 저장 오류: ${err.message}`);
+        setStatus(`GitHub 저장 실패: ${err.message}`, "err");
+      }
+    }
+
+    // Events
+    els.orbBtn.addEventListener("click", () => {
+      if (isConnected || isConnecting) stopSession();
+      else startSession();
+    });
+
+    els.endBtn.addEventListener("click", () => stopSession());
+    els.saveNowBtn.addEventListener("click", () => {
+      flushBuffers();
+      saveLogToGitHub();
+    });
+    els.clearLogBtn.addEventListener("click", () => {
+      els.transcriptBox.innerHTML = "";
+      els.transcriptBox.classList.remove("show");
+      sessionLog = [];
+      els.saveNowBtn.style.display = "none";
+      els.clearLogBtn.style.display = "none";
+    });
+
+    // Settings Modal
+    function openSettings() {
+      const cfg = loadConfig();
+      els.geminiKey.value = cfg.geminiKey;
+      els.geminiModel.value = cfg.geminiModel;
+      els.ghOwner.value = cfg.ghOwner;
+      els.ghRepo.value = cfg.ghRepo;
+      els.ghToken.value = cfg.ghToken;
+      els.autoSave.checked = cfg.autoSave;
+      els.sysPrompt.value = cfg.sysPrompt;
+      els.testResult.textContent = "";
+      els.modalBackdrop.classList.add("open");
+    }
+
+    els.settingsBtn.addEventListener("click", openSettings);
+    els.closeSettingsBtn.addEventListener("click", () => els.modalBackdrop.classList.remove("open"));
+    els.modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === els.modalBackdrop) els.modalBackdrop.classList.remove("open");
+    });
+
+    els.saveSettingsBtn.addEventListener("click", () => {
+      saveConfigToStorage({
+        geminiKey: els.geminiKey.value.trim(),
+        geminiModel: els.geminiModel.value,
+        ghOwner: els.ghOwner.value.trim(),
+        ghRepo: els.ghRepo.value.trim() || "chapi-logs",
+        ghToken: els.ghToken.value.trim(),
+        autoSave: els.autoSave.checked,
+        sysPrompt: els.sysPrompt.value.trim() || DEFAULT_PROMPT,
+      });
+      els.modalBackdrop.classList.remove("open");
+      setStatus("설정을 저장했어요! ㅊ 버튼을 눌러 대화를 시작하세요", "muted");
+    });
+
+    els.testGhBtn.addEventListener("click", async () => {
+      const owner = els.ghOwner.value.trim();
+      const repo = els.ghRepo.value.trim() || "chapi-logs";
+      const token = els.ghToken.value.trim();
+      if (!owner || !token) {
+        els.testResult.textContent = "아이디와 토큰을 먼저 입력해 주세요.";
+        return;
+      }
+      els.testResult.textContent = "확인 중...";
+      try {
+        const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/vnd.github+json",
+          },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          els.testResult.textContent = `✅ 연결 성공! (${data.full_name}, ${data.private ? "비공개" : "공개"})`;
+        } else {
+          els.testResult.textContent = `❌ 연결 실패 (${res.status}) — 아이디·저장소 이름·토큰 권한을 확인해 주세요.`;
+        }
+      } catch (e) {
+        els.testResult.textContent = `❌ 네트워크 오류: ${e.message}`;
+      }
+    });
+
+    refreshDot();
+  </script>
+</body>
+</html>
