@@ -352,6 +352,20 @@
       </div>
 
       <div class="field">
+        <label>목소리 (한국어 억양 고정)</label>
+        <select id="voiceName">
+          <option value="Zephyr">Zephyr (밝고 경쾌한 여성 · 추천)</option>
+          <option value="Leda">Leda (젊고 발랄한 여성)</option>
+          <option value="Aoede">Aoede (자연스럽고 시원한 여성)</option>
+          <option value="Kore">Kore (차분하고 또박또박한 여성)</option>
+          <option value="Sulafat">Sulafat (따뜻한 여성)</option>
+          <option value="Puck">Puck (밝고 경쾌한 남성)</option>
+          <option value="Achird">Achird (친근한 남성)</option>
+          <option value="Fola">Fola (기본 목소리)</option>
+        </select>
+      </div>
+
+      <div class="field">
         <label>GitHub 아이디 (예: myid)</label>
         <input id="ghOwner" type="text" placeholder="GitHub 사용자 이름" autocomplete="off" />
       </div>
@@ -430,6 +444,16 @@
       return t;
     }
 
+    // 목소리 프리셋 (languageCode="ko"와 함께 써서 한국어 억양을 고정 · 기본 Zephyr)
+    const VOICE_NAMES = ["Zephyr", "Leda", "Aoede", "Kore", "Sulafat", "Puck", "Achird", "Fola"];
+    const DEFAULT_VOICE = "Zephyr";
+
+    function resolveVoiceName(v) {
+      const t = (v || "").trim();
+      const match = VOICE_NAMES.find((n) => n.toLowerCase() === t.toLowerCase());
+      return match || DEFAULT_VOICE;
+    }
+
     const STORE_KEY = "chapi_home_config_v1";
 
     const $ = (id) => document.getElementById(id);
@@ -447,6 +471,7 @@
       modalBackdrop: $("modalBackdrop"),
       geminiKey: $("geminiKey"),
       geminiModel: $("geminiModel"),
+      voiceName: $("voiceName"),
       ghOwner: $("ghOwner"),
       ghRepo: $("ghRepo"),
       ghToken: $("ghToken"),
@@ -483,6 +508,7 @@
         return {
           geminiKey: cfg.geminiKey || "",
           geminiModel: cfg.geminiModel || "gemini-live-1",
+          voiceName: resolveVoiceName(cfg.voiceName),
           ghOwner: cfg.ghOwner || "",
           ghRepo: cfg.ghRepo || "chapi-logs",
           ghToken: cfg.ghToken || "",
@@ -493,6 +519,7 @@
         return {
           geminiKey: "",
           geminiModel: "gemini-live-1",
+          voiceName: DEFAULT_VOICE,
           ghOwner: "",
           ghRepo: "chapi-logs",
           ghToken: "",
@@ -779,6 +806,14 @@
               model: `models/${cfg.geminiModel}`,
               generationConfig: {
                 responseModalities: ["AUDIO"],
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: {
+                      voiceName: cfg.voiceName || "Zephyr",
+                    },
+                  },
+                  languageCode: "ko",
+                },
               },
               inputAudioTranscription: {},
               outputAudioTranscription: {},
@@ -1010,6 +1045,7 @@
       const cfg = loadConfig();
       els.geminiKey.value = cfg.geminiKey;
       els.geminiModel.value = cfg.geminiModel;
+      els.voiceName.value = cfg.voiceName;
       els.ghOwner.value = cfg.ghOwner;
       els.ghRepo.value = cfg.ghRepo;
       els.ghToken.value = cfg.ghToken;
@@ -1029,6 +1065,7 @@
       saveConfigToStorage({
         geminiKey: els.geminiKey.value.trim(),
         geminiModel: els.geminiModel.value,
+        voiceName: resolveVoiceName(els.voiceName.value),
         ghOwner: els.ghOwner.value.trim(),
         ghRepo: els.ghRepo.value.trim() || "chapi-logs",
         ghToken: els.ghToken.value.trim(),
@@ -1070,6 +1107,7 @@
       const cfg = {
         geminiKey: els.geminiKey.value.trim(),
         geminiModel: els.geminiModel.value,
+        voiceName: resolveVoiceName(els.voiceName.value),
         ghOwner: els.ghOwner.value.trim(),
         ghRepo: els.ghRepo.value.trim() || "chapi-logs",
         ghToken: els.ghToken.value.trim(),
@@ -1099,6 +1137,7 @@
         const normalized = {
           geminiKey: cfg.geminiKey || "",
           geminiModel: cfg.geminiModel || "gemini-live-1",
+          voiceName: resolveVoiceName(cfg.voiceName),
           ghOwner: cfg.ghOwner || "",
           ghRepo: cfg.ghRepo || "chapi-logs",
           ghToken: cfg.ghToken || "",
@@ -1108,6 +1147,7 @@
         saveConfigToStorage(normalized);
         els.geminiKey.value = normalized.geminiKey;
         els.geminiModel.value = normalized.geminiModel;
+        els.voiceName.value = normalized.voiceName;
         els.ghOwner.value = normalized.ghOwner;
         els.ghRepo.value = normalized.ghRepo;
         els.ghToken.value = normalized.ghToken;
