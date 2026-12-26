@@ -339,7 +339,7 @@
       </h2>
 
       <div class="hint">
-        입력하신 키와 토큰은 <b>이 기기의 브라우저 안에만</b> 저장되며, 코드 파일이나 다른 서버로 절대 전송되지 않아요.
+        Chapi Home v1.7 · 입력하신 키와 토큰은 <b>이 기기의 브라우저 안에만</b> 저장되며, 코드 파일이나 다른 서버로 절대 전송되지 않아요.
       </div>
 
       <div class="field">
@@ -397,6 +397,34 @@
         <input id="autoSave" type="checkbox" checked />
       </div>
 
+      <hr style="border:none;border-top:1px solid var(--border);margin:4px 0;" />
+
+      <div class="toggle-row">
+        <span>호출어로 깨우기 (대기 중 마이크 사용 · 무료)</span>
+        <input id="wakeWordEnabled" type="checkbox" />
+      </div>
+
+      <div class="field">
+        <label>호출어 목록 (쉼표로 구분)</label>
+        <input id="wakeWords" type="text" value="차피야,짭피야,자피야,차피,짭피,자피,차비야,짜피야" placeholder="차피야,짭피야,자피야" autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label>무음 자동 종료 (초)</label>
+        <select id="autoSleepSec">
+          <option value="0">0초 · 수동 종료만 (자동 종료 안 함)</option>
+          <option value="20">20초</option>
+          <option value="30" selected>30초 (기본)</option>
+          <option value="45">45초</option>
+          <option value="60">60초</option>
+          <option value="90">90초</option>
+        </select>
+      </div>
+
+      <div class="hint">
+        호출어 대기는 Android Chrome에서 <b>화면이 켜져 있거나 어두워진(슬립) 상태</b>에서만 동작하고, 화면이 완전히 꺼지면 멈춰요. 기기에 따라 Chrome이 인식을 다시 시작할 때 작은 ‘삐’ 소리가 날 수 있어요. 무음 자동 종료는 대화 중 일정 시간 조용하면 대화를 끝내고 로그를 저장한 뒤 슬립 · 호출어 대기로 돌아가요.
+      </div>
+
       <div class="field">
         <label>차피 성격 / 지시문</label>
         <textarea id="sysPrompt"></textarea>
@@ -438,13 +466,29 @@
       "검색해도 모르는 사실은 지어내지 말고 모른다고 솔직히 말해. " +
       "[Chapi Home 화면과 기능] " +
       "이 앱은 'Chapi Home'이라는 올인원 화면이야. 위쪽에 시계와 날짜, '🌙 슬립 / ☀️ 깨우기' 버튼, '⚙️ 설정' 버튼이 있고, 가운데에 큰 '치읓' 버튼이 있어. " +
+      "설정에서 '호출어로 깨우기'를 켜면 '차피야' 같은 호출어를 듣고 깨워 주고, 대화 중 조용하면 '무음 자동 종료' 시간이 지나 스스로 대화를 끝내 로그를 저장한 뒤 슬립 상태로 돌아가. " +
       "가운데 '치읓' 버튼을 누르면 대화를 시작하고, 대화 중에 다시 '치읓' 버튼을 누르면 대화를 종료하며 설정된 GitHub 비공개 저장소(chapi-logs)의 logs 폴더에 대화 기록이 자동으로 저장돼. " +
       "별도의 수동 저장 버튼이나 화면 지우기 버튼은 없어. 새 대화를 시작하면 화면 자막만 자동으로 새로 비워지고, GitHub에 이미 저장된 이전 기록은 그대로 유지돼. " +
       "그래서 사용자가 '대화 저장'이나 '화면 지우기' 같은 버튼을 어디 있냐고 물으면, 그런 버튼은 없고 '치읓' 버튼을 다시 눌러 대화를 끝내면 자동으로 저장된다고 정확히 알려 줘. 있는 기능을 없다고 하거나 없는 기능을 있다고 하지 말아. " +
       "만약 사용자가 Chapi Home의 UI나 기능을 바꾸고 싶다고 하면, 나는 앱을 직접 고칠 수 없다고 솔직히 말하고, 앱에 있는 '진짜 차피'에게 요청하면 된다고 안내해 줘.";
 
-    // v1.5 이하에서 저장된 기본 지시문은 새 기본 지시문으로 자동 교체한다(사용자가 직접 고친 지시문은 그대로 유지).
+    // v1.6 이하에서 저장된 기본 지시문은 새 기본 지시문으로 자동 교체한다(사용자가 직접 고친 지시문은 그대로 유지).
     const LEGACY_DEFAULT_PROMPTS = [
+      // v1.6 기본 지시문 (v1.7에서 호출어·무음 자동 종료 안내 한 문장 추가)
+      "너는 집에 상주하는 개인 음성 비서 '차피(Chapi)'야. " +
+        "항상 자연스럽고 밝고 친근한 한국어 존댓말로, 핵심만 짧고 또박또박 말해 줘. " +
+        "긴 목록을 읽지 말고 1~3문장으로 대화하듯 답해. " +
+        "레시피·상식·번역·일상 질문은 직접 친절하게 답하고, 날씨나 최신 정보는 구글 검색 도구로 직접 찾아 답해. " +
+        "절대 단순 질문이나 레시피를 '진짜 차피'에게 떠넘기지 마. " +
+        "실제 예약·결제·전화·개인 계정 조회·코드 수정만 메모해 두고 진짜 차피에게 맡기라고 안내해. " +
+        "검색해도 모르는 사실은 지어내지 말고 모른다고 솔직히 말해. " +
+        "[Chapi Home 화면과 기능] " +
+        "이 앱은 'Chapi Home'이라는 올인원 화면이야. 위쪽에 시계와 날짜, '🌙 슬립 / ☀️ 깨우기' 버튼, '⚙️ 설정' 버튼이 있고, 가운데에 큰 '치읓' 버튼이 있어. " +
+        "가운데 '치읓' 버튼을 누르면 대화를 시작하고, 대화 중에 다시 '치읓' 버튼을 누르면 대화를 종료하며 설정된 GitHub 비공개 저장소(chapi-logs)의 logs 폴더에 대화 기록이 자동으로 저장돼. " +
+        "별도의 수동 저장 버튼이나 화면 지우기 버튼은 없어. 새 대화를 시작하면 화면 자막만 자동으로 새로 비워지고, GitHub에 이미 저장된 이전 기록은 그대로 유지돼. " +
+        "그래서 사용자가 '대화 저장'이나 '화면 지우기' 같은 버튼을 어디 있냐고 물으면, 그런 버튼은 없고 '치읓' 버튼을 다시 눌러 대화를 끝내면 자동으로 저장된다고 정확히 알려 줘. 있는 기능을 없다고 하거나 없는 기능을 있다고 하지 말아. " +
+        "만약 사용자가 Chapi Home의 UI나 기능을 바꾸고 싶다고 하면, 나는 앱을 직접 고칠 수 없다고 솔직히 말하고, 앱에 있는 '진짜 차피'에게 요청하면 된다고 안내해 줘.",
+      // v1.1 기본 지시문
       "너는 집에 상주하는 개인 음성 비서 '차피(Chapi)'야. " +
         "항상 자연스럽고 밝고 친근한 한국어 존댓말로, 핵심만 짧고 또박또박 말해 줘. " +
         "긴 목록을 읽지 말고 1~3문장으로 대화하듯 답해. " +
@@ -482,6 +526,27 @@
 
     const STORE_KEY = "chapi_home_config_v1";
 
+    // ===== v1.7: 호출어(웨이크 워드) + 무음 자동 종료 기본값 =====
+    const DEFAULT_WAKE_WORDS = "차피야,짭피야,자피야,차피,짭피,자피,차비야,짜피야";
+    const DEFAULT_AUTO_SLEEP_SEC = 30;
+    const AUTO_SLEEP_OPTIONS = [0, 20, 30, 45, 60, 90];
+    const WAKE_RMS_THRESHOLD = 0.02; // 사용자 목소리 활동 감지 기준 (RMS)
+
+    function resolveWakeWords(v) {
+      const t = v === undefined || v === null ? "" : String(v);
+      const cleaned = t.split(",").map((s) => s.trim()).filter(Boolean).join(",");
+      return cleaned || DEFAULT_WAKE_WORDS;
+    }
+
+    function resolveAutoSleepSec(v) {
+      if (v === undefined || v === null || v === "") return DEFAULT_AUTO_SLEEP_SEC;
+      const n = Number(v);
+      if (!Number.isFinite(n) || n < 0) return DEFAULT_AUTO_SLEEP_SEC;
+      const r = Math.round(n);
+      if (AUTO_SLEEP_OPTIONS.includes(r)) return r;
+      return DEFAULT_AUTO_SLEEP_SEC;
+    }
+
     const $ = (id) => document.getElementById(id);
 
     const els = {
@@ -504,6 +569,9 @@
       ghRepo: $("ghRepo"),
       ghToken: $("ghToken"),
       autoSave: $("autoSave"),
+      wakeWordEnabled: $("wakeWordEnabled"),
+      wakeWords: $("wakeWords"),
+      autoSleepSec: $("autoSleepSec"),
       sysPrompt: $("sysPrompt"),
       testGhBtn: $("testGhBtn"),
       saveSettingsBtn: $("saveSettingsBtn"),
@@ -535,6 +603,17 @@
     let wakeLock = null;
     let speakResetTimer = null;
 
+    // v1.7: 호출어 대기 · 무음 자동 종료 상태
+    let wakeRecognition = null; // 현재 동작 중인 SpeechRecognition 인스턴스
+    let wakeRestartTimer = null; // 호출어 인식 재시작 예약 타이머
+    let wakeTransientError = false; // 직전 오류가 일시적인지 (재시작 지연 결정)
+    let wakeFatal = false; // not-allowed 등 영구 오류 — 재시도 중단
+    let wakeLocked = false; // 호출어 감지 후 세션 시작 중 중복 트리거 방지
+    let wakeErrorCount = 0;
+    let hasUserGesture = false; // 브라우저는 사용자 동작 없는 SpeechRecognition 시작을 거부함
+    let sessionEndWakeTimer = null; // 대화 종료 후 호출어 대기 재개 예약
+    let lastActivityAt = 0; // 마지막 활동(사용자 목소리·AI 응답) 시각
+
     function loadConfig() {
       try {
         const raw = localStorage.getItem(STORE_KEY);
@@ -548,6 +627,9 @@
           ghRepo: cfg.ghRepo || "chapi-logs",
           ghToken: cfg.ghToken || "",
           autoSave: cfg.autoSave !== false,
+          wakeWordEnabled: cfg.wakeWordEnabled === true,
+          wakeWords: resolveWakeWords(cfg.wakeWords),
+          autoSleepSec: resolveAutoSleepSec(cfg.autoSleepSec),
           sysPrompt: resolveSysPrompt(cfg.sysPrompt),
         };
       } catch {
@@ -560,6 +642,9 @@
           ghRepo: "chapi-logs",
           ghToken: "",
           autoSave: true,
+          wakeWordEnabled: false,
+          wakeWords: DEFAULT_WAKE_WORDS,
+          autoSleepSec: DEFAULT_AUTO_SLEEP_SEC,
           sysPrompt: DEFAULT_PROMPT,
         };
       }
@@ -599,14 +684,294 @@
     }
     requestWakeLock();
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") requestWakeLock();
+      if (document.visibilityState === "visible") {
+        requestWakeLock();
+        // v1.7: 화면으로 돌아오면 호출어 대기 재개
+        resumeWakeIfIdle(0);
+      }
     });
 
-    // Sleep toggle
+    // Sleep toggle (슬립 중에도 호출어 대기는 그대로 유지된다)
     els.sleepBtn.addEventListener("click", () => {
       const on = document.body.classList.toggle("sleep-mode");
       els.sleepBtn.textContent = on ? "☀️ 깨우기" : "🌙 슬립";
     });
+
+    // ===== v1.7: 호출어 (Wake Word) 대기 엔진 =====
+    function isWakeSupported() {
+      return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+    }
+
+    function normalizeWakeText(s) {
+      return (s || "").toLowerCase().replace(/[\s.,!?~'"`·…\-_()\[\]{}:;\/\\]/g, "");
+    }
+
+    function getWakeWordList(cfg) {
+      const c = cfg || loadConfig();
+      return String(c.wakeWords || "").split(",").map((w) => normalizeWakeText(w)).filter(Boolean);
+    }
+
+    function getPrimaryWakeLabel(cfg) {
+      const c = cfg || loadConfig();
+      const first = String(c.wakeWords || "").split(",").map((s) => s.trim()).filter(Boolean)[0];
+      return first || "차피야";
+    }
+
+    function showWakeStatus() {
+      const cfg = loadConfig();
+      if (!cfg.wakeWordEnabled || isConnected || isConnecting || wakeFatal) return;
+      if (!isWakeSupported()) return;
+      setStatus(`👂 호출어 대기 중… ("${getPrimaryWakeLabel(cfg)}")`, "muted");
+    }
+
+    function stopWakeRecognition() {
+      clearTimeout(wakeRestartTimer);
+      wakeRestartTimer = null;
+      wakeTransientError = false;
+      let had = false;
+      if (wakeRecognition) {
+        had = true;
+        const rec = wakeRecognition;
+        wakeRecognition = null;
+        rec.onstart = null;
+        rec.onresult = null;
+        rec.onerror = null;
+        rec.onend = null;
+        try { rec.stop(); } catch {}
+        try { rec.abort(); } catch {}
+      }
+      return had;
+    }
+
+    function resumeWakeIfIdle(delayMs = 0) {
+      if (isConnected || isConnecting || wakeLocked) return;
+      const cfg = loadConfig();
+      if (!cfg.wakeWordEnabled || wakeFatal) return;
+      if (!isWakeSupported()) return;
+      if (document.visibilityState !== "visible") return;
+      if (!hasUserGesture) return;
+      if (wakeRecognition) return;
+      startWakeListening(delayMs);
+    }
+
+    function startWakeListening(delayMs = 0) {
+      clearTimeout(wakeRestartTimer);
+      wakeRestartTimer = null;
+      if (isConnected || isConnecting || wakeLocked) return;
+      const cfg = loadConfig();
+      if (!cfg.wakeWordEnabled || wakeFatal) return;
+      if (!isWakeSupported()) return;
+      if (document.visibilityState !== "visible") return;
+      if (!hasUserGesture) return;
+      if (wakeRecognition) return;
+      if (delayMs > 0) {
+        wakeRestartTimer = setTimeout(() => {
+          wakeRestartTimer = null;
+          beginWakeRecognition();
+        }, delayMs);
+      } else {
+        beginWakeRecognition();
+      }
+    }
+
+    function beginWakeRecognition() {
+      if (isConnected || isConnecting || wakeLocked || wakeRecognition || wakeFatal) return;
+      if (document.visibilityState !== "visible") return;
+      const cfg = loadConfig();
+      if (!cfg.wakeWordEnabled) return;
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return;
+
+      let rec;
+      try { rec = new SR(); } catch { return; }
+      rec.lang = "ko-KR";
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      wakeRecognition = rec;
+      wakeTransientError = false;
+
+      rec.onstart = () => {
+        if (wakeRecognition !== rec) return;
+        wakeErrorCount = 0;
+        showWakeStatus();
+      };
+
+      rec.onresult = (event) => {
+        if (wakeRecognition !== rec) return;
+        if (wakeLocked || isConnected || isConnecting) return;
+        let heard = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const res = event.results[i];
+          if (res && res[0] && res[0].transcript) heard += res[0].transcript;
+        }
+        handleWakeTranscript(heard);
+      };
+
+      rec.onerror = (event) => {
+        if (wakeRecognition !== rec) return;
+        const err = (event && event.error) || "";
+        if (err === "not-allowed" || err === "service-not-allowed") {
+          // 영구 오류 — 무한 재시도 중단하고 안내
+          wakeFatal = true;
+          wakeRecognition = null;
+          rec.onstart = rec.onresult = rec.onerror = rec.onend = null;
+          try { rec.abort(); } catch {}
+          const msg = "호출어 마이크 권한이 거부됐어요 — 주소창 자물쇠에서 마이크를 허용한 뒤 설정에서 다시 켜 주세요.";
+          addLine("sys", msg);
+          setStatus(msg, "err");
+          return;
+        }
+        if (err === "no-speech") {
+          wakeTransientError = false; // 조용해서 끝난 것 — 짧게 쉬고 바로 재시작
+        } else if (err !== "aborted") {
+          wakeTransientError = true; // network · audio-capture 등 — 조금 길게 쉬고 재시도
+          wakeErrorCount++;
+          if (err === "network" && wakeErrorCount === 3) {
+            setStatus("호출어 인식 연결이 불안정해요 — 다시 시도하고 있어요", "err");
+          }
+        }
+      };
+
+      rec.onend = () => {
+        if (wakeRecognition !== rec) return;
+        wakeRecognition = null;
+        const nextCfg = loadConfig();
+        if (!nextCfg.wakeWordEnabled || wakeFatal) return;
+        if (wakeLocked || isConnected || isConnecting) return;
+        if (document.visibilityState !== "visible") return;
+        startWakeListening(wakeTransientError ? 1500 : 400);
+      };
+
+      try {
+        rec.start();
+      } catch {
+        if (wakeRecognition === rec) wakeRecognition = null;
+        wakeTransientError = true;
+        startWakeListening(1500);
+      }
+    }
+
+    function handleWakeTranscript(text) {
+      const cfg = loadConfig();
+      if (!cfg.wakeWordEnabled) return;
+      if (wakeLocked || isConnected || isConnecting) return;
+      const norm = normalizeWakeText(text);
+      if (!norm) return;
+      const words = getWakeWordList(cfg);
+      if (!words.some((w) => norm.includes(w))) return;
+
+      // 중복 트리거 방지 잠금
+      wakeLocked = true;
+      clearTimeout(wakeRestartTimer);
+      wakeRestartTimer = null;
+      // 세션을 열기 전에 SpeechRecognition을 먼저 멈춰 마이크를 확실히 반납하게 한다
+      stopWakeRecognition();
+
+      playWakeChime();
+
+      // 슬립 모드 해제
+      document.body.classList.remove("sleep-mode");
+      els.sleepBtn.textContent = "🌙 슬립";
+
+      const label = getPrimaryWakeLabel(cfg);
+      addLine("sys", `👂 호출어 감지 ("${label}")`);
+      setStatus("호출어 감지! 차피 연결 중...");
+
+      // Android Chrome이 마이크를 반납할 시간을 잠깐 준다
+      setTimeout(() => {
+        wakeLocked = false;
+        startSession();
+      }, 250);
+    }
+
+    // 두 음이 올라가는 짧은 알림음 (Web Audio)
+    function playWakeChime() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        const t0 = ctx.currentTime;
+        [[880, 0], [1318.5, 0.12]].forEach(([freq, offset]) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, t0 + offset);
+          gain.gain.setValueAtTime(0.0001, t0 + offset);
+          gain.gain.exponentialRampToValueAtTime(0.2, t0 + offset + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + offset + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t0 + offset);
+          osc.stop(t0 + offset + 0.2);
+        });
+        const p = ctx.resume();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+        setTimeout(() => { try { ctx.close(); } catch {} }, 900);
+      } catch {}
+    }
+
+    // 대화가 끝난 뒤 마이크가 풀릴 시간을 주고 호출어 대기를 다시 켠다
+    function scheduleWakeResume(delayMs = 800) {
+      clearTimeout(sessionEndWakeTimer);
+      sessionEndWakeTimer = null;
+      const cfg = loadConfig();
+      if (!cfg.wakeWordEnabled || wakeFatal) return;
+      if (!isWakeSupported() || !hasUserGesture) return;
+      sessionEndWakeTimer = setTimeout(() => {
+        sessionEndWakeTimer = null;
+        resumeWakeIfIdle(0);
+      }, delayMs);
+    }
+
+    // 설정 저장/불러오기 직후 호출어 대기를 켜거나 끈다
+    function applyWakeSettingsChange(cfg) {
+      if (cfg.wakeWordEnabled) {
+        if (!isWakeSupported()) {
+          stopWakeRecognition();
+          setStatus("이 브라우저는 호출어 인식을 지원하지 않아요 (Android Chrome 최신 버전 권장)", "err");
+          return;
+        }
+        wakeFatal = false;
+        wakeErrorCount = 0;
+        if (isConnected || isConnecting) return; // 대화 중이면 종료 후 자동 재개
+        stopWakeRecognition();
+        startWakeListening(0);
+        showWakeStatus();
+      } else {
+        stopWakeRecognition();
+        clearTimeout(sessionEndWakeTimer);
+        sessionEndWakeTimer = null;
+        wakeFatal = false;
+        if (!isConnected && !isConnecting) setStatus(STATUS_IDLE, "muted");
+      }
+    }
+
+    // ===== v1.7: 무음 자동 종료 =====
+    function checkAutoSleep() {
+      if (!isConnected) return;
+      const cfg = loadConfig();
+      const limitSec = cfg.autoSleepSec;
+      if (!limitSec || limitSec <= 0) return;
+      const now = Date.now();
+      // AI 음성이 아직 재생 중이면(버퍼 포함) 무음으로 보지 않는다
+      const playingBuffered =
+        activeSources.length > 0 || (outputCtx && nextPlayTime - outputCtx.currentTime > 0.05);
+      if (playingBuffered) {
+        lastActivityAt = now;
+        return;
+      }
+      if (now - lastActivityAt < limitSec * 1000) return;
+
+      if (cfg.wakeWordEnabled) {
+        document.body.classList.add("sleep-mode");
+        els.sleepBtn.textContent = "☀️ 깨우기";
+      }
+      stopSession(); // 기존 자동 GitHub 로그 저장 포함
+      addLine("sys", `🤫 ${limitSec}초 동안 조용해서 대화를 자동 종료했어요.`);
+    }
+
+    setInterval(checkAutoSleep, 1000);
 
     // Wake from sleep when tapping orb
     function setStatus(text, cls = "") {
@@ -775,6 +1140,7 @@
       };
 
       if (isPreview) return;
+      lastActivityAt = Date.now(); // v1.7: AI 응답이 나오는 동안은 무음으로 보지 않는다
 
       setOrbState("speaking");
       setStatus(STATUS_SPEAKING);
@@ -1047,10 +1413,17 @@
       // 미리듣기 중이면 소켓·오디오를 먼저 정리하고 실제 대화를 시작한다
       stopVoicePreview();
 
+      // v1.7: 호출어 대기가 마이크를 잡고 있으면 먼저 놓아준다
+      const hadWake = stopWakeRecognition();
+      clearTimeout(sessionEndWakeTimer);
+      sessionEndWakeTimer = null;
+      lastActivityAt = Date.now();
+
       const cfg = loadConfig();
       if (!cfg.geminiKey) {
         setStatus("먼저 오른쪽 위 ⚙️ 설정에서 Gemini API 키를 입력해 주세요!", "err");
         openSettings();
+        scheduleWakeResume(800);
         return;
       }
 
@@ -1064,6 +1437,10 @@
       isConnecting = true;
       setOrbState("connecting");
       setStatus("차피 연결 중... · 다시 ㅊ를 누르면 종료");
+
+      // v1.7: 호출어용 SpeechRecognition이 마이크를 놓을 시간을 잠깐 준다
+      if (hadWake) await new Promise((r) => setTimeout(r, 200));
+      if (!isConnecting) return;
 
       try {
         // 공유 메모(context.md)는 마이크 준비와 동시에 불러오고, WebSocket 연결 직전에 합친다
@@ -1126,6 +1503,7 @@
           if (msg.setupComplete) {
             isConnecting = false;
             isConnected = true;
+            lastActivityAt = Date.now();
             refreshDot();
             setOrbState("listening");
             setStatus(STATUS_LISTENING);
@@ -1149,10 +1527,12 @@
 
           if (sc.inputTranscription && sc.inputTranscription.text) {
             currentUserBuf += sc.inputTranscription.text;
+            lastActivityAt = Date.now();
           }
 
           if (sc.outputTranscription && sc.outputTranscription.text) {
             currentChapiBuf += sc.outputTranscription.text;
+            lastActivityAt = Date.now();
           }
 
           if (sc.modelTurn && Array.isArray(sc.modelTurn.parts)) {
@@ -1180,6 +1560,8 @@
           isConnecting = false;
           refreshDot();
           setOrbState("");
+          // v1.7: 연결이 끊겨도 호출어 대기로 복귀
+          scheduleWakeResume(800);
           if (wasActive && ev.code !== 1000) {
             const reason = ev.reason || "";
             if (/tool|google ?search|unknown name|invalid json/i.test(reason)) {
@@ -1196,6 +1578,7 @@
         isConnected = false;
         setOrbState("");
         setStatus(`마이크/연결 실패: ${err.message}`, "err");
+        scheduleWakeResume(1000);
       }
     }
 
@@ -1206,6 +1589,15 @@
       scriptNode.onaudioprocess = (e) => {
         if (!ws || ws.readyState !== WebSocket.OPEN || !isConnected) return;
         const inputData = e.inputBuffer.getChannelData(0);
+        // v1.7: 사용자 목소리 에너지가 있으면 마지막 활동 시각을 갱신한다
+        let sumSq = 0;
+        let n = 0;
+        for (let i = 0; i < inputData.length; i += 8) {
+          sumSq += inputData[i] * inputData[i];
+          n++;
+        }
+        const rms = n > 0 ? Math.sqrt(sumSq / n) : 0;
+        if (rms > WAKE_RMS_THRESHOLD) lastActivityAt = Date.now();
         const pcm16 = downsampleTo16kInt16(inputData, inputCtx.sampleRate);
         const b64 = arrayBufferToBase64(pcm16.buffer);
         ws.send(JSON.stringify({
@@ -1258,8 +1650,12 @@
 
       const cfg = loadConfig();
       const shouldSave = typeof autoSaveOverride === "boolean" ? autoSaveOverride : cfg.autoSave;
+      // v1.7: 마이크 트랙이 풀린 뒤 잠시 기다렸다가 호출어 대기를 다시 시작한다
+      scheduleWakeResume(800);
       if (shouldSave && sessionLog.length > 0 && cfg.ghOwner && cfg.ghToken) {
         await saveLogToGitHub();
+      } else if (cfg.wakeWordEnabled) {
+        showWakeStatus();
       } else {
         setStatus(STATUS_IDLE, "muted");
       }
@@ -1326,7 +1722,12 @@
 
         sessionLog = [];
         addLine("sys", `✅ GitHub(${cfg.ghRepo}/${path})에 저장했어요!`);
-        setStatus("GitHub에 저장 완료 · ㅊ 버튼을 누르면 대화를 시작해요", "muted");
+        const afterCfg = loadConfig();
+        if (afterCfg.wakeWordEnabled && !isConnected && !isConnecting && !wakeFatal) {
+          showWakeStatus();
+        } else {
+          setStatus("GitHub에 저장 완료 · ㅊ 버튼을 누르면 대화를 시작해요", "muted");
+        }
       } catch (err) {
         addLine("sys", `❌ GitHub 저장 오류: ${err.message}`);
         setStatus(`GitHub 저장 실패: ${err.message}`, "err");
@@ -1350,6 +1751,9 @@
       els.ghRepo.value = cfg.ghRepo;
       els.ghToken.value = cfg.ghToken;
       els.autoSave.checked = cfg.autoSave;
+      els.wakeWordEnabled.checked = cfg.wakeWordEnabled;
+      els.wakeWords.value = cfg.wakeWords;
+      els.autoSleepSec.value = String(cfg.autoSleepSec);
       els.sysPrompt.value = resolveSysPrompt(cfg.sysPrompt);
       els.testResult.textContent = "";
       els.modalBackdrop.classList.add("open");
@@ -1370,7 +1774,7 @@
 
     els.saveSettingsBtn.addEventListener("click", () => {
       stopVoicePreview();
-      saveConfigToStorage({
+      const savedCfg = {
         geminiKey: els.geminiKey.value.trim(),
         geminiModel: els.geminiModel.value,
         webSearch: els.webSearch.checked,
@@ -1379,10 +1783,17 @@
         ghRepo: els.ghRepo.value.trim() || "chapi-logs",
         ghToken: els.ghToken.value.trim(),
         autoSave: els.autoSave.checked,
+        wakeWordEnabled: els.wakeWordEnabled.checked,
+        wakeWords: resolveWakeWords(els.wakeWords.value),
+        autoSleepSec: resolveAutoSleepSec(els.autoSleepSec.value),
         sysPrompt: resolveSysPrompt(els.sysPrompt.value),
-      });
+      };
+      saveConfigToStorage(savedCfg);
+      els.wakeWords.value = savedCfg.wakeWords;
+      els.autoSleepSec.value = String(savedCfg.autoSleepSec);
       els.modalBackdrop.classList.remove("open");
       setStatus("설정을 저장했어요! ㅊ 버튼을 누르면 대화를 시작해요", "muted");
+      applyWakeSettingsChange(savedCfg);
     });
 
     els.testGhBtn.addEventListener("click", async () => {
@@ -1422,6 +1833,9 @@
         ghRepo: els.ghRepo.value.trim() || "chapi-logs",
         ghToken: els.ghToken.value.trim(),
         autoSave: els.autoSave.checked,
+        wakeWordEnabled: els.wakeWordEnabled.checked,
+        wakeWords: resolveWakeWords(els.wakeWords.value),
+        autoSleepSec: resolveAutoSleepSec(els.autoSleepSec.value),
         sysPrompt: resolveSysPrompt(els.sysPrompt.value),
       };
       const code = "chapi-cfg:" + utf8ToBase64(JSON.stringify(cfg));
@@ -1453,6 +1867,9 @@
           ghRepo: cfg.ghRepo || "chapi-logs",
           ghToken: cfg.ghToken || "",
           autoSave: cfg.autoSave !== false,
+          wakeWordEnabled: cfg.wakeWordEnabled === true,
+          wakeWords: resolveWakeWords(cfg.wakeWords),
+          autoSleepSec: resolveAutoSleepSec(cfg.autoSleepSec),
           sysPrompt: resolveSysPrompt(cfg.sysPrompt),
         };
         saveConfigToStorage(normalized);
@@ -1464,13 +1881,42 @@
         els.ghRepo.value = normalized.ghRepo;
         els.ghToken.value = normalized.ghToken;
         els.autoSave.checked = normalized.autoSave;
+        els.wakeWordEnabled.checked = normalized.wakeWordEnabled;
+        els.wakeWords.value = normalized.wakeWords;
+        els.autoSleepSec.value = String(normalized.autoSleepSec);
         els.sysPrompt.value = normalized.sysPrompt;
         els.importCfgInput.value = "";
         els.testResult.textContent = "✅ 모든 설정을 불러와 저장했어요! 이제 닫고 ㅊ 버튼을 눌러 보세요.";
+        applyWakeSettingsChange(normalized);
       } catch (e) {
         els.testResult.textContent = `❌ 코드 해석 실패: ${e.message}`;
       }
     });
+
+    // v1.7: 첫 사용자 동작 후 호출어 대기 시작 (브라우저는 사용자 동작 없는 SpeechRecognition 시작을 거부)
+    ["pointerdown", "keydown", "touchstart"].forEach((evt) => {
+      document.addEventListener(
+        evt,
+        (e) => {
+          if (hasUserGesture) return;
+          hasUserGesture = true;
+          const t = e.target;
+          if (t && typeof t.closest === "function" && t.closest("#orbBtn")) return; // ㅊ 버튼은 곧 대화 시작
+          resumeWakeIfIdle(0);
+        },
+        { capture: true, passive: true }
+      );
+    });
+
+    (function initWakeWordState() {
+      const cfg = loadConfig();
+      if (!cfg.wakeWordEnabled) return;
+      if (!isWakeSupported()) {
+        setStatus("이 브라우저는 호출어 인식을 지원하지 않아요 (Android Chrome 최신 버전 권장)", "err");
+        return;
+      }
+      setStatus("👂 호출어 대기 준비됨 — 화면을 한 번 탭하면 시작돼요", "muted");
+    })();
 
     refreshDot();
   </script>
