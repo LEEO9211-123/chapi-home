@@ -1012,6 +1012,33 @@
       };
     }
 
+    // v1.6: 대화 세션 setup 메시지 — 실시간 구글 검색 그라운딩 포함 (설정에서 끌 수 있음)
+    function buildSessionSetupMsg(cfg, promptText) {
+      const setupMsg = {
+        setup: {
+          model: `models/${cfg.geminiModel}`,
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: {
+                  voiceName: cfg.voiceName || "Zephyr",
+                },
+              },
+              languageCode: "ko",
+            },
+          },
+          inputAudioTranscription: {},
+          outputAudioTranscription: {},
+          systemInstruction: {
+            parts: [{ text: promptText }],
+          },
+        },
+      };
+      if (cfg.webSearch !== false) setupMsg.setup.tools = [{ googleSearch: {} }];
+      return setupMsg;
+    }
+
     // Start Gemini Live session
     async function startSession() {
       document.body.classList.remove("sleep-mode");
@@ -1072,30 +1099,7 @@
         ws = new WebSocket(wsUrl);
 
         ws.onopen = () => {
-          const setupMsg = {
-            setup: {
-              model: `models/${cfg.geminiModel}`,
-              generationConfig: {
-                responseModalities: ["AUDIO"],
-                speechConfig: {
-                  voiceConfig: {
-                    prebuiltVoiceConfig: {
-                      voiceName: cfg.voiceName || "Zephyr",
-                    },
-                  },
-                  languageCode: "ko",
-                },
-              },
-              inputAudioTranscription: {},
-              outputAudioTranscription: {},
-              systemInstruction: {
-                parts: [{ text: effectivePrompt }],
-              },
-            },
-          };
-          // v1.6: 실시간 구글 검색 그라운딩 (설정에서 끌 수 있음 — 모델/티어가 거부하면 끄고 재시도)
-          if (cfg.webSearch) setupMsg.setup.tools = [{ googleSearch: {} }];
-          ws.send(JSON.stringify(setupMsg));
+          ws.send(JSON.stringify(buildSessionSetupMsg(cfg, effectivePrompt)));
         };
 
         ws.onmessage = async (event) => {
