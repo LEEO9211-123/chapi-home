@@ -355,6 +355,11 @@
         </select>
       </div>
 
+      <div class="toggle-row">
+        <span>실시간 Google 검색 사용 (날씨·최신 정보)</span>
+        <input id="webSearch" type="checkbox" checked />
+      </div>
+
       <div class="field">
         <label>목소리 (한국어 억양 고정)</label>
         <div class="row">
@@ -427,20 +432,34 @@
       "너는 집에 상주하는 개인 음성 비서 '차피(Chapi)'야. " +
       "항상 자연스럽고 밝고 친근한 한국어 존댓말로, 핵심만 짧고 또박또박 말해 줘. " +
       "긴 목록을 읽지 말고 1~3문장으로 대화하듯 답해. " +
-      "모르는 사실은 지어내지 말고 모른다고 솔직히 말해. " +
+      "레시피·상식·번역·일상 질문은 직접 친절하게 답하고, 날씨나 최신 정보는 구글 검색 도구로 직접 찾아 답해. " +
+      "절대 단순 질문이나 레시피를 '진짜 차피'에게 떠넘기지 마. " +
+      "실제 예약·결제·전화·개인 계정 조회·코드 수정만 메모해 두고 진짜 차피에게 맡기라고 안내해. " +
+      "검색해도 모르는 사실은 지어내지 말고 모른다고 솔직히 말해. " +
       "[Chapi Home 화면과 기능] " +
-      "이 앱은 'Chapi Home'이라는 올인원 화면이야. 위쪽에 시계와 날짜, '🌙 슬립 / ☀️ 깨우기' 버튼, '⚙️ 설정' 버튼이 있고, 가운데에 큰 'ㅊ' 버튼이 있어. " +
-      "가운데 'ㅊ' 버튼을 누르면 대화를 시작하고, 대화 중에 다시 'ㅊ' 버튼을 누르면 대화를 종료하며 설정된 GitHub 비공개 저장소(chapi-logs)의 logs 폴더에 대화 기록이 자동으로 저장돼. " +
+      "이 앱은 'Chapi Home'이라는 올인원 화면이야. 위쪽에 시계와 날짜, '🌙 슬립 / ☀️ 깨우기' 버튼, '⚙️ 설정' 버튼이 있고, 가운데에 큰 '치읓' 버튼이 있어. " +
+      "가운데 '치읓' 버튼을 누르면 대화를 시작하고, 대화 중에 다시 '치읓' 버튼을 누르면 대화를 종료하며 설정된 GitHub 비공개 저장소(chapi-logs)의 logs 폴더에 대화 기록이 자동으로 저장돼. " +
       "별도의 수동 저장 버튼이나 화면 지우기 버튼은 없어. 새 대화를 시작하면 화면 자막만 자동으로 새로 비워지고, GitHub에 이미 저장된 이전 기록은 그대로 유지돼. " +
-      "그래서 사용자가 '대화 저장'이나 '화면 지우기' 같은 버튼을 어디 있냐고 물으면, 그런 버튼은 없고 'ㅊ' 버튼을 다시 눌러 대화를 끝내면 자동으로 저장된다고 정확히 알려 줘. 있는 기능을 없다고 하거나 없는 기능을 있다고 하지 말아. " +
+      "그래서 사용자가 '대화 저장'이나 '화면 지우기' 같은 버튼을 어디 있냐고 물으면, 그런 버튼은 없고 '치읓' 버튼을 다시 눌러 대화를 끝내면 자동으로 저장된다고 정확히 알려 줘. 있는 기능을 없다고 하거나 없는 기능을 있다고 하지 말아. " +
       "만약 사용자가 Chapi Home의 UI나 기능을 바꾸고 싶다고 하면, 나는 앱을 직접 고칠 수 없다고 솔직히 말하고, 앱에 있는 '진짜 차피'에게 요청하면 된다고 안내해 줘.";
 
-    // v1.1 이하에서 저장된 기본 지시문은 새 기본 지시문으로 자동 교체한다(사용자가 직접 고친 지시문은 그대로 유지).
+    // v1.5 이하에서 저장된 기본 지시문은 새 기본 지시문으로 자동 교체한다(사용자가 직접 고친 지시문은 그대로 유지).
     const LEGACY_DEFAULT_PROMPTS = [
       "너는 집에 상주하는 개인 음성 비서 '차피(Chapi)'야. " +
         "항상 자연스럽고 밝고 친근한 한국어 존댓말로, 핵심만 짧고 또박또박 말해 줘. " +
         "긴 목록을 읽지 말고 1~3문장으로 대화하듯 답해. " +
         "모르는 사실은 지어내지 말고 모른다고 솔직히 말해.",
+      // v1.2 ~ v1.5 기본 지시문 (v1.6에서 치읓 표기·직접 답변 규칙으로 교체)
+      "너는 집에 상주하는 개인 음성 비서 '차피(Chapi)'야. " +
+        "항상 자연스럽고 밝고 친근한 한국어 존댓말로, 핵심만 짧고 또박또박 말해 줘. " +
+        "긴 목록을 읽지 말고 1~3문장으로 대화하듯 답해. " +
+        "모르는 사실은 지어내지 말고 모른다고 솔직히 말해. " +
+        "[Chapi Home 화면과 기능] " +
+        "이 앱은 'Chapi Home'이라는 올인원 화면이야. 위쪽에 시계와 날짜, '🌙 슬립 / ☀️ 깨우기' 버튼, '⚙️ 설정' 버튼이 있고, 가운데에 큰 'ㅊ' 버튼이 있어. " +
+        "가운데 'ㅊ' 버튼을 누르면 대화를 시작하고, 대화 중에 다시 'ㅊ' 버튼을 누르면 대화를 종료하며 설정된 GitHub 비공개 저장소(chapi-logs)의 logs 폴더에 대화 기록이 자동으로 저장돼. " +
+        "별도의 수동 저장 버튼이나 화면 지우기 버튼은 없어. 새 대화를 시작하면 화면 자막만 자동으로 새로 비워지고, GitHub에 이미 저장된 이전 기록은 그대로 유지돼. " +
+        "그래서 사용자가 '대화 저장'이나 '화면 지우기' 같은 버튼을 어디 있냐고 물으면, 그런 버튼은 없고 'ㅊ' 버튼을 다시 눌러 대화를 끝내면 자동으로 저장된다고 정확히 알려 줘. 있는 기능을 없다고 하거나 없는 기능을 있다고 하지 말아. " +
+        "만약 사용자가 Chapi Home의 UI나 기능을 바꾸고 싶다고 하면, 나는 앱을 직접 고칠 수 없다고 솔직히 말하고, 앱에 있는 '진짜 차피'에게 요청하면 된다고 안내해 줘.",
     ];
 
     function resolveSysPrompt(p) {
@@ -478,6 +497,7 @@
       modalBackdrop: $("modalBackdrop"),
       geminiKey: $("geminiKey"),
       geminiModel: $("geminiModel"),
+      webSearch: $("webSearch"),
       voiceName: $("voiceName"),
       previewVoiceBtn: $("previewVoiceBtn"),
       ghOwner: $("ghOwner"),
@@ -522,6 +542,7 @@
         return {
           geminiKey: cfg.geminiKey || "",
           geminiModel: cfg.geminiModel || "gemini-live-1",
+          webSearch: cfg.webSearch !== false,
           voiceName: resolveVoiceName(cfg.voiceName),
           ghOwner: cfg.ghOwner || "",
           ghRepo: cfg.ghRepo || "chapi-logs",
@@ -533,6 +554,7 @@
         return {
           geminiKey: "",
           geminiModel: "gemini-live-1",
+          webSearch: true,
           voiceName: DEFAULT_VOICE,
           ghOwner: "",
           ghRepo: "chapi-logs",
@@ -1071,6 +1093,8 @@
               },
             },
           };
+          // v1.6: 실시간 구글 검색 그라운딩 (설정에서 끌 수 있음 — 모델/티어가 거부하면 끄고 재시도)
+          if (cfg.webSearch) setupMsg.setup.tools = [{ googleSearch: {} }];
           ws.send(JSON.stringify(setupMsg));
         };
 
@@ -1079,6 +1103,21 @@
           if (rawText instanceof Blob) rawText = await rawText.text();
           let msg;
           try { msg = JSON.parse(rawText); } catch { return; }
+
+          if (msg.error) {
+            const detail = msg.error.message || msg.error.status || "알 수 없는 오류";
+            addLine("sys", `연결 오류: ${detail}`);
+            if (isConnecting) {
+              const toolIssue = /tool|google ?search|unknown name|invalid json/i.test(detail);
+              setStatus(
+                toolIssue
+                  ? "실시간 검색 설정 오류 — 설정에서 '실시간 Google 검색'을 끄고 다시 시도해 주세요."
+                  : "연결 오류 — 설정을 확인해 주세요",
+                "err"
+              );
+            }
+            return;
+          }
 
           if (msg.setupComplete) {
             isConnecting = false;
@@ -1138,7 +1177,13 @@
           refreshDot();
           setOrbState("");
           if (wasActive && ev.code !== 1000) {
-            setStatus(`연결이 닫혔어요 (코드 ${ev.code}). 키/모델을 확인해 주세요.`, "err");
+            const reason = ev.reason || "";
+            if (/tool|google ?search|unknown name|invalid json/i.test(reason)) {
+              addLine("sys", `연결 오류: ${reason}`);
+              setStatus("실시간 검색 설정이 거부됐어요 — 설정에서 '실시간 Google 검색'을 끄고 다시 시도해 주세요.", "err");
+            } else {
+              setStatus(`연결이 닫혔어요 (코드 ${ev.code}). 키/모델을 확인해 주세요.`, "err");
+            }
           }
         };
       } catch (err) {
@@ -1295,6 +1340,7 @@
       const cfg = loadConfig();
       els.geminiKey.value = cfg.geminiKey;
       els.geminiModel.value = cfg.geminiModel;
+      els.webSearch.checked = cfg.webSearch;
       els.voiceName.value = cfg.voiceName;
       els.ghOwner.value = cfg.ghOwner;
       els.ghRepo.value = cfg.ghRepo;
@@ -1323,6 +1369,7 @@
       saveConfigToStorage({
         geminiKey: els.geminiKey.value.trim(),
         geminiModel: els.geminiModel.value,
+        webSearch: els.webSearch.checked,
         voiceName: resolveVoiceName(els.voiceName.value),
         ghOwner: els.ghOwner.value.trim(),
         ghRepo: els.ghRepo.value.trim() || "chapi-logs",
@@ -1365,6 +1412,7 @@
       const cfg = {
         geminiKey: els.geminiKey.value.trim(),
         geminiModel: els.geminiModel.value,
+        webSearch: els.webSearch.checked,
         voiceName: resolveVoiceName(els.voiceName.value),
         ghOwner: els.ghOwner.value.trim(),
         ghRepo: els.ghRepo.value.trim() || "chapi-logs",
@@ -1395,6 +1443,7 @@
         const normalized = {
           geminiKey: cfg.geminiKey || "",
           geminiModel: cfg.geminiModel || "gemini-live-1",
+          webSearch: cfg.webSearch !== false,
           voiceName: resolveVoiceName(cfg.voiceName),
           ghOwner: cfg.ghOwner || "",
           ghRepo: cfg.ghRepo || "chapi-logs",
@@ -1405,6 +1454,7 @@
         saveConfigToStorage(normalized);
         els.geminiKey.value = normalized.geminiKey;
         els.geminiModel.value = normalized.geminiModel;
+        els.webSearch.checked = normalized.webSearch;
         els.voiceName.value = normalized.voiceName;
         els.ghOwner.value = normalized.ghOwner;
         els.ghRepo.value = normalized.ghRepo;
