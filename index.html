@@ -339,7 +339,7 @@
       </h2>
 
       <div class="hint">
-        Chapi Home v1.7 · 입력하신 키와 토큰은 <b>이 기기의 브라우저 안에만</b> 저장되며, 코드 파일이나 다른 서버로 절대 전송되지 않아요.
+        Chapi Home v1.8 · 입력하신 키와 토큰은 <b>이 기기의 브라우저 안에만</b> 저장되며, 코드 파일이나 다른 서버로 절대 전송되지 않아요.
       </div>
 
       <div class="field">
@@ -425,6 +425,22 @@
         호출어 대기는 Android Chrome에서 <b>화면이 켜져 있거나 어두워진(슬립) 상태</b>에서만 동작하고, 화면이 완전히 꺼지면 멈춰요. 기기에 따라 Chrome이 인식을 다시 시작할 때 작은 ‘삐’ 소리가 날 수 있어요. 무음 자동 종료는 대화 중 일정 시간 조용하면 대화를 끝내고 로그를 저장한 뒤 슬립 · 호출어 대기로 돌아가요.
       </div>
 
+      <hr style="border:none;border-top:1px solid var(--border);margin:4px 0;" />
+
+      <div class="toggle-row">
+        <span>말로 대화 종료 ("대화 종료" · "그만해" · "잘 자" 등)</span>
+        <input id="voiceEndEnabled" type="checkbox" checked />
+      </div>
+
+      <div class="field">
+        <label>대화 종료 명령어 (쉼표로 구분)</label>
+        <input id="endPhrases" type="text" value="대화 종료,대화 끝,대화 그만,이제 그만,그만,잘 자,잘가,종료,꺼줘,끊어줘,끝내줘" placeholder="대화 종료,그만해,잘 자" autocomplete="off" />
+      </div>
+
+      <div class="hint">
+        대화 중에 이 말을 짧게 하면 차피가 한 문장으로 작별 인사를 한 뒤 대화를 끝내고 로그를 자동 저장해요. 질문("대화 종료 기능은 어떻게 돼?")이나 긴 문장 속 단어는 종료로 보지 않아요.
+      </div>
+
       <div class="field">
         <label>차피 성격 / 지시문</label>
         <textarea id="sysPrompt"></textarea>
@@ -467,13 +483,29 @@
       "[Chapi Home 화면과 기능] " +
       "이 앱은 'Chapi Home'이라는 올인원 화면이야. 위쪽에 시계와 날짜, '🌙 슬립 / ☀️ 깨우기' 버튼, '⚙️ 설정' 버튼이 있고, 가운데에 큰 '치읓' 버튼이 있어. " +
       "설정에서 '호출어로 깨우기'를 켜면 '차피야' 같은 호출어를 듣고 깨워 주고, 대화 중 조용하면 '무음 자동 종료' 시간이 지나 스스로 대화를 끝내 로그를 저장한 뒤 슬립 상태로 돌아가. " +
+      "대화 중에 사용자가 '대화 종료', '그만해', '잘 자'처럼 말로 대화를 끝내려고 하면 앱이 잠시 뒤 대화를 자동으로 종료하고 로그를 저장하니, 그때는 짧고 다정하게 한 문장으로 작별 인사만 하고 새 질문이나 제안은 하지 마. " +
       "가운데 '치읓' 버튼을 누르면 대화를 시작하고, 대화 중에 다시 '치읓' 버튼을 누르면 대화를 종료하며 설정된 GitHub 비공개 저장소(chapi-logs)의 logs 폴더에 대화 기록이 자동으로 저장돼. " +
       "별도의 수동 저장 버튼이나 화면 지우기 버튼은 없어. 새 대화를 시작하면 화면 자막만 자동으로 새로 비워지고, GitHub에 이미 저장된 이전 기록은 그대로 유지돼. " +
       "그래서 사용자가 '대화 저장'이나 '화면 지우기' 같은 버튼을 어디 있냐고 물으면, 그런 버튼은 없고 '치읓' 버튼을 다시 눌러 대화를 끝내면 자동으로 저장된다고 정확히 알려 줘. 있는 기능을 없다고 하거나 없는 기능을 있다고 하지 말아. " +
       "만약 사용자가 Chapi Home의 UI나 기능을 바꾸고 싶다고 하면, 나는 앱을 직접 고칠 수 없다고 솔직히 말하고, 앱에 있는 '진짜 차피'에게 요청하면 된다고 안내해 줘.";
 
-    // v1.6 이하에서 저장된 기본 지시문은 새 기본 지시문으로 자동 교체한다(사용자가 직접 고친 지시문은 그대로 유지).
+    // v1.8 이하에서 저장된 기본 지시문은 새 기본 지시문으로 자동 교체한다(사용자가 직접 고친 지시문은 그대로 유지).
     const LEGACY_DEFAULT_PROMPTS = [
+      // v1.7 기본 지시문 (v1.8에서 말로 대화 종료 안내 한 문장 추가)
+      "너는 집에 상주하는 개인 음성 비서 '차피(Chapi)'야. " +
+        "항상 자연스럽고 밝고 친근한 한국어 존댓말로, 핵심만 짧고 또박또박 말해 줘. " +
+        "긴 목록을 읽지 말고 1~3문장으로 대화하듯 답해. " +
+        "레시피·상식·번역·일상 질문은 직접 친절하게 답하고, 날씨나 최신 정보는 구글 검색 도구로 직접 찾아 답해. " +
+        "절대 단순 질문이나 레시피를 '진짜 차피'에게 떠넘기지 마. " +
+        "실제 예약·결제·전화·개인 계정 조회·코드 수정만 메모해 두고 진짜 차피에게 맡기라고 안내해. " +
+        "검색해도 모르는 사실은 지어내지 말고 모른다고 솔직히 말해. " +
+        "[Chapi Home 화면과 기능] " +
+        "이 앱은 'Chapi Home'이라는 올인원 화면이야. 위쪽에 시계와 날짜, '🌙 슬립 / ☀️ 깨우기' 버튼, '⚙️ 설정' 버튼이 있고, 가운데에 큰 '치읓' 버튼이 있어. " +
+        "설정에서 '호출어로 깨우기'를 켜면 '차피야' 같은 호출어를 듣고 깨워 주고, 대화 중 조용하면 '무음 자동 종료' 시간이 지나 스스로 대화를 끝내 로그를 저장한 뒤 슬립 상태로 돌아가. " +
+        "가운데 '치읓' 버튼을 누르면 대화를 시작하고, 대화 중에 다시 '치읓' 버튼을 누르면 대화를 종료하며 설정된 GitHub 비공개 저장소(chapi-logs)의 logs 폴더에 대화 기록이 자동으로 저장돼. " +
+        "별도의 수동 저장 버튼이나 화면 지우기 버튼은 없어. 새 대화를 시작하면 화면 자막만 자동으로 새로 비워지고, GitHub에 이미 저장된 이전 기록은 그대로 유지돼. " +
+        "그래서 사용자가 '대화 저장'이나 '화면 지우기' 같은 버튼을 어디 있냐고 물으면, 그런 버튼은 없고 '치읓' 버튼을 다시 눌러 대화를 끝내면 자동으로 저장된다고 정확히 알려 줘. 있는 기능을 없다고 하거나 없는 기능을 있다고 하지 말아. " +
+        "만약 사용자가 Chapi Home의 UI나 기능을 바꾸고 싶다고 하면, 나는 앱을 직접 고칠 수 없다고 솔직히 말하고, 앱에 있는 '진짜 차피'에게 요청하면 된다고 안내해 줘.",
       // v1.6 기본 지시문 (v1.7에서 호출어·무음 자동 종료 안내 한 문장 추가)
       "너는 집에 상주하는 개인 음성 비서 '차피(Chapi)'야. " +
         "항상 자연스럽고 밝고 친근한 한국어 존댓말로, 핵심만 짧고 또박또박 말해 줘. " +
@@ -547,6 +579,66 @@
       return DEFAULT_AUTO_SLEEP_SEC;
     }
 
+    // ===== v1.8: 말로 대화 종료(음성 종료 명령) 기본값 · 판별 함수 =====
+    // [voice-end-pure:start]
+    const DEFAULT_END_PHRASES = "대화 종료,대화 끝,대화 그만,이제 그만,그만,잘 자,잘가,종료,꺼줘,끊어줘,끝내줘";
+    const VOICE_END_SETTLE_MS = 1000;   // 사용자 발화 자막이 더 이어지는지 기다리는 시간
+    const VOICE_END_MAX_WAIT_MS = 6000; // 차피의 마무리 인사를 기다려 주는 최대 시간
+    const VOICE_END_DRAIN_MS = 350;     // 재생이 끝난 뒤 종료하기까지 여유
+
+    function resolveEndPhrases(v) {
+      const t = v === undefined || v === null ? "" : String(v);
+      const cleaned = t.split(",").map((s) => s.trim()).filter(Boolean).join(",");
+      return cleaned || DEFAULT_END_PHRASES;
+    }
+
+    function normalizeEndText(s) {
+      return String(s || "").toLowerCase().replace(/[\s.,!?~'"`·…\-_()\[\]{}:;\/\\]/g, "");
+    }
+
+    // 종료 명령어 앞에 붙는 호출어·추임새 (떼어 보고 판단)
+    const VOICE_END_FILLERS = ["차피야", "짭피야", "자피야", "짜피야", "차비야", "차피", "짭피", "자피", "짭히", "이제", "그럼", "그냥", "응", "어", "아", "음", "그래", "좋아", "지금", "빨리", "안녕", "안녕히", "수고했어", "수고", "자"];
+    // 종료 명령어 뒤에 붙을 수 있는 짧은 어미 (예: "대화 종료" + "해줘")
+    const VOICE_END_SUFFIXES = ["", "요", "여", "해", "해요", "해줘", "해줘요", "해주세요", "하자", "하세요", "할게", "할래", "줘", "주세요", "줄래", "줄래요", "한다", "해라", "하라", "내", "내줘", "낼게", "내자", "내요"];
+    // 의문사·기능 문의 표현이 있으면 종료 명령이 아닌 것으로 본다
+    const VOICE_END_QUESTION_RE = /(어떻게|언제|어디|누구|무슨|뭐|뭐야|왜|몇|궁금|알려|기능|명령어|명령|방법|가능|있어|있나|있지|없나|없어|될까|되나|할까|하는법|인가|일까|맞아|맞지|어때|시간)/;
+    const VOICE_END_NEGATION_RE = /(하지마|하지말|지마|지말|말고|말아|싫어|안돼|안해)/;
+
+    // 사용자 발화가 음성 종료 명령인지 판별한다. 종료 명령이면 해당 문구를, 아니면 null을 돌려준다.
+    function isVoiceEndUtterance(rawText, phrasesCsv) {
+      const raw = String(rawText || "").trim();
+      if (!raw) return null;
+      const norm = normalizeEndText(raw);
+      if (!norm) return null;
+
+      // 1) 의문문·부정문·기능 문의는 종료 명령으로 보지 않는다
+      if (/[?？]/.test(raw)) return null;
+      if (VOICE_END_QUESTION_RE.test(norm)) return null;
+      if (VOICE_END_NEGATION_RE.test(norm)) return null;
+
+      const phrases = String(phrasesCsv || DEFAULT_END_PHRASES).split(",").map((p) => normalizeEndText(p)).filter(Boolean);
+
+      // 2) 앞쪽 호출어·추임새를 하나씩 떼며 생기는 후보들 (전체 문장 + 뗀 형태들)
+      const candidates = [norm];
+      let core = norm;
+      for (let i = 0; i < 6; i++) {
+        const filler = VOICE_END_FILLERS.find((f) => core.startsWith(f) && core.length > f.length);
+        if (!filler) break;
+        core = core.slice(filler.length);
+        candidates.push(core);
+      }
+
+      // 3) 후보가 종료 명령어와 같거나, 명령어 + 짧은 어미로 끝나면 종료 명령
+      for (const c of candidates) {
+        for (const p of phrases) {
+          if (c === p) return p;
+          if (c.startsWith(p) && VOICE_END_SUFFIXES.includes(c.slice(p.length))) return p;
+        }
+      }
+      return null;
+    }
+    // [voice-end-pure:end]
+
     const $ = (id) => document.getElementById(id);
 
     const els = {
@@ -572,6 +664,8 @@
       wakeWordEnabled: $("wakeWordEnabled"),
       wakeWords: $("wakeWords"),
       autoSleepSec: $("autoSleepSec"),
+      voiceEndEnabled: $("voiceEndEnabled"),
+      endPhrases: $("endPhrases"),
       sysPrompt: $("sysPrompt"),
       testGhBtn: $("testGhBtn"),
       saveSettingsBtn: $("saveSettingsBtn"),
@@ -614,6 +708,17 @@
     let sessionEndWakeTimer = null; // 대화 종료 후 호출어 대기 재개 예약
     let lastActivityAt = 0; // 마지막 활동(사용자 목소리·AI 응답) 시각
 
+    // v1.8: 말로 대화 종료(음성 종료 명령) 상태
+    let voiceEndCheckTimer = null; // 사용자 발화 자막이 더 이어지는지 기다리는 타이머
+    let voiceEndCheckText = ""; // 판별할 사용자 발화 스냅샷
+    let voiceEndPending = false; // 종료 명령 감지 후 마무리 인사를 기다리는 중
+    let voiceEndPhrase = ""; // 감지된 종료 명령어
+    let voiceEndSawOutput = false; // 감지 이후 차피의 응답이 시작됐는지
+    let voiceEndTurnComplete = false; // 감지 이후 차피의 응답 턴이 끝났는지
+    let voiceEndDrainAt = 0; // 재생이 끝나고 기다리기 시작한 시각
+    let voiceEndDeadline = 0; // 마무리 인사를 기다려 주는 최대 시각
+    let voiceEndPollTimer = null; // 재생 종료 확인용 0.2초 폴링
+
     function loadConfig() {
       try {
         const raw = localStorage.getItem(STORE_KEY);
@@ -630,6 +735,8 @@
           wakeWordEnabled: cfg.wakeWordEnabled === true,
           wakeWords: resolveWakeWords(cfg.wakeWords),
           autoSleepSec: resolveAutoSleepSec(cfg.autoSleepSec),
+          voiceEndEnabled: cfg.voiceEndEnabled !== false,
+          endPhrases: resolveEndPhrases(cfg.endPhrases),
           sysPrompt: resolveSysPrompt(cfg.sysPrompt),
         };
       } catch {
@@ -645,6 +752,8 @@
           wakeWordEnabled: false,
           wakeWords: DEFAULT_WAKE_WORDS,
           autoSleepSec: DEFAULT_AUTO_SLEEP_SEC,
+          voiceEndEnabled: true,
+          endPhrases: DEFAULT_END_PHRASES,
           sysPrompt: DEFAULT_PROMPT,
         };
       }
@@ -950,6 +1059,7 @@
     // ===== v1.7: 무음 자동 종료 =====
     function checkAutoSleep() {
       if (!isConnected) return;
+      if (voiceEndPending) return; // v1.8: 말로 종료하는 중에는 무음 자동 종료를 건너뛴다
       const cfg = loadConfig();
       const limitSec = cfg.autoSleepSec;
       if (!limitSec || limitSec <= 0) return;
@@ -972,6 +1082,81 @@
     }
 
     setInterval(checkAutoSleep, 1000);
+
+    // ===== v1.8: 말로 대화 종료 (음성 종료 명령) =====
+    function resetVoiceEndState() {
+      clearTimeout(voiceEndCheckTimer);
+      voiceEndCheckTimer = null;
+      clearInterval(voiceEndPollTimer);
+      voiceEndPollTimer = null;
+      voiceEndCheckText = "";
+      voiceEndPending = false;
+      voiceEndPhrase = "";
+      voiceEndSawOutput = false;
+      voiceEndTurnComplete = false;
+      voiceEndDrainAt = 0;
+      voiceEndDeadline = 0;
+    }
+
+    // 사용자 발화 자막(inputTranscription)이 들어올 때마다 호출 — 자막이 잠깐 멈추면 전체 발화로 판별한다
+    function scheduleVoiceEndCheck() {
+      if (!isConnected || voiceEndPending) return;
+      voiceEndCheckText = currentUserBuf;
+      clearTimeout(voiceEndCheckTimer);
+      voiceEndCheckTimer = setTimeout(runVoiceEndCheck, VOICE_END_SETTLE_MS);
+    }
+
+    function runVoiceEndCheck() {
+      voiceEndCheckTimer = null;
+      if (!isConnected || voiceEndPending) return;
+      const cfg = loadConfig();
+      if (!cfg.voiceEndEnabled) return;
+      const hit = isVoiceEndUtterance(voiceEndCheckText, cfg.endPhrases);
+      if (hit) beginVoiceEnd(hit);
+    }
+
+    // 종료 명령을 감지하면 바로 끊지 않고 차피의 짧은 마무리 인사를 기다린다
+    function beginVoiceEnd(phrase) {
+      if (voiceEndPending) return;
+      voiceEndPending = true;
+      voiceEndPhrase = phrase;
+      voiceEndSawOutput = false;
+      voiceEndTurnComplete = false;
+      voiceEndDrainAt = 0;
+      voiceEndDeadline = Date.now() + VOICE_END_MAX_WAIT_MS;
+      lastActivityAt = Date.now();
+      const shown = (voiceEndCheckText || phrase).trim() || phrase;
+      addLine("sys", `👋 음성 종료 명령 감지 ("${shown}") — 차피의 마무리 인사를 기다린 뒤 대화를 종료합니다.`);
+      setStatus("음성 종료 명령 감지 — 마무리 인사 후 종료합니다");
+      clearInterval(voiceEndPollTimer);
+      voiceEndPollTimer = setInterval(checkVoiceEndProgress, 200);
+    }
+
+    function checkVoiceEndProgress() {
+      if (!voiceEndPending) return;
+      if (!isConnected) {
+        resetVoiceEndState();
+        return;
+      }
+      const now = Date.now();
+      const playing = activeSources.length > 0 || (outputCtx && nextPlayTime - outputCtx.currentTime > 0.05);
+      if (voiceEndTurnComplete && !playing) {
+        if (!voiceEndDrainAt) voiceEndDrainAt = now;
+        if (now - voiceEndDrainAt >= VOICE_END_DRAIN_MS) finishVoiceEnd();
+        return;
+      }
+      if (now >= voiceEndDeadline) finishVoiceEnd();
+    }
+
+    function finishVoiceEnd() {
+      if (!voiceEndPending) return;
+      const phrase = voiceEndPhrase;
+      resetVoiceEndState();
+      if (!isConnected && !isConnecting) return;
+      flushBuffers();
+      addLine("sys", `👋 말로 대화를 종료했어요 ("${phrase}") · 대화 기록을 저장합니다.`);
+      stopSession(); // 기존 자동 GitHub 로그 저장 포함
+    }
 
     // Wake from sleep when tapping orb
     function setStatus(text, cls = "") {
@@ -1412,6 +1597,7 @@
 
       // 미리듣기 중이면 소켓·오디오를 먼저 정리하고 실제 대화를 시작한다
       stopVoicePreview();
+      resetVoiceEndState(); // v1.8: 이전 대화의 말로 종료 상태 정리
 
       // v1.7: 호출어 대기가 마이크를 잡고 있으면 먼저 놓아준다
       const hadWake = stopWakeRecognition();
@@ -1528,16 +1714,19 @@
           if (sc.inputTranscription && sc.inputTranscription.text) {
             currentUserBuf += sc.inputTranscription.text;
             lastActivityAt = Date.now();
+            scheduleVoiceEndCheck(); // v1.8: 말로 대화 종료 명령 확인
           }
 
           if (sc.outputTranscription && sc.outputTranscription.text) {
             currentChapiBuf += sc.outputTranscription.text;
             lastActivityAt = Date.now();
+            if (voiceEndPending) voiceEndSawOutput = true; // v1.8: 종료 명령 뒤 마무리 인사 응답 감지
           }
 
           if (sc.modelTurn && Array.isArray(sc.modelTurn.parts)) {
             for (const part of sc.modelTurn.parts) {
               if (part.inlineData && part.inlineData.data) {
+                if (voiceEndPending) voiceEndSawOutput = true; // v1.8
                 playPcm24k(part.inlineData.data);
               }
             }
@@ -1545,6 +1734,8 @@
 
           if (sc.turnComplete) {
             flushBuffers();
+            // v1.8: 종료 명령 뒤 차피가 마무리 인사를 마치면 재생이 끝난 시점에 대화를 종료한다
+            if (voiceEndPending && voiceEndSawOutput) voiceEndTurnComplete = true;
           }
         };
 
@@ -1588,6 +1779,7 @@
       scriptNode = inputCtx.createScriptProcessor(4096, 1, 1);
       scriptNode.onaudioprocess = (e) => {
         if (!ws || ws.readyState !== WebSocket.OPEN || !isConnected) return;
+        if (voiceEndPending) return; // v1.8: 종료 명령 뒤에는 마이크 소리를 더 보내지 않는다
         const inputData = e.inputBuffer.getChannelData(0);
         // v1.7: 사용자 목소리 에너지가 있으면 마지막 활동 시각을 갱신한다
         let sumSq = 0;
@@ -1614,6 +1806,7 @@
     }
 
     function cleanupAudio() {
+      resetVoiceEndState(); // v1.8: 말로 대화 종료 상태도 함께 정리
       clearTimeout(speakResetTimer);
       pendingPcmByte = null;
       stopPlayback();
@@ -1754,6 +1947,8 @@
       els.wakeWordEnabled.checked = cfg.wakeWordEnabled;
       els.wakeWords.value = cfg.wakeWords;
       els.autoSleepSec.value = String(cfg.autoSleepSec);
+      els.voiceEndEnabled.checked = cfg.voiceEndEnabled;
+      els.endPhrases.value = cfg.endPhrases;
       els.sysPrompt.value = resolveSysPrompt(cfg.sysPrompt);
       els.testResult.textContent = "";
       els.modalBackdrop.classList.add("open");
@@ -1786,11 +1981,14 @@
         wakeWordEnabled: els.wakeWordEnabled.checked,
         wakeWords: resolveWakeWords(els.wakeWords.value),
         autoSleepSec: resolveAutoSleepSec(els.autoSleepSec.value),
+        voiceEndEnabled: els.voiceEndEnabled.checked,
+        endPhrases: resolveEndPhrases(els.endPhrases.value),
         sysPrompt: resolveSysPrompt(els.sysPrompt.value),
       };
       saveConfigToStorage(savedCfg);
       els.wakeWords.value = savedCfg.wakeWords;
       els.autoSleepSec.value = String(savedCfg.autoSleepSec);
+      els.endPhrases.value = savedCfg.endPhrases;
       els.modalBackdrop.classList.remove("open");
       setStatus("설정을 저장했어요! ㅊ 버튼을 누르면 대화를 시작해요", "muted");
       applyWakeSettingsChange(savedCfg);
@@ -1836,6 +2034,8 @@
         wakeWordEnabled: els.wakeWordEnabled.checked,
         wakeWords: resolveWakeWords(els.wakeWords.value),
         autoSleepSec: resolveAutoSleepSec(els.autoSleepSec.value),
+        voiceEndEnabled: els.voiceEndEnabled.checked,
+        endPhrases: resolveEndPhrases(els.endPhrases.value),
         sysPrompt: resolveSysPrompt(els.sysPrompt.value),
       };
       const code = "chapi-cfg:" + utf8ToBase64(JSON.stringify(cfg));
@@ -1870,6 +2070,8 @@
           wakeWordEnabled: cfg.wakeWordEnabled === true,
           wakeWords: resolveWakeWords(cfg.wakeWords),
           autoSleepSec: resolveAutoSleepSec(cfg.autoSleepSec),
+          voiceEndEnabled: cfg.voiceEndEnabled !== false,
+          endPhrases: resolveEndPhrases(cfg.endPhrases),
           sysPrompt: resolveSysPrompt(cfg.sysPrompt),
         };
         saveConfigToStorage(normalized);
@@ -1884,6 +2086,8 @@
         els.wakeWordEnabled.checked = normalized.wakeWordEnabled;
         els.wakeWords.value = normalized.wakeWords;
         els.autoSleepSec.value = String(normalized.autoSleepSec);
+        els.voiceEndEnabled.checked = normalized.voiceEndEnabled;
+        els.endPhrases.value = normalized.endPhrases;
         els.sysPrompt.value = normalized.sysPrompt;
         els.importCfgInput.value = "";
         els.testResult.textContent = "✅ 모든 설정을 불러와 저장했어요! 이제 닫고 ㅊ 버튼을 눌러 보세요.";
